@@ -1,11 +1,12 @@
 package cc.unilock.dragonfixes.mixin.late.chromaticraft;
 
+import Reika.ChromatiCraft.ModInterface.ThaumCraft.TieredOreCap;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 /** Link each elemental wand-cap recipe to its existing shared research. */
-@Mixin(targets = "Reika.ChromatiCraft.ModInterface.ThaumCraft.TieredOreCap", remap = false)
+@Mixin(value = TieredOreCap.class, remap = false)
 public abstract class TieredOreCapResearchMixin {
     @ModifyArg(method = "addRecipes",
             at = @At(value = "INVOKE",

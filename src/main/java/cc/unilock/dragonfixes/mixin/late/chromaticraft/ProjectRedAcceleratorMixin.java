@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(targets = "Reika.ChromatiCraft.TileEntity.AOE.Effect.TileEntityAccelerator", remap = false)
+@Mixin(value = TileEntityAccelerator.class, remap = false)
 public abstract class ProjectRedAcceleratorMixin {
     // Keep the handbook entries but do not put gate logic classes in
     // ChromatiCraft's class-keyed TileEntity acceleration map.
