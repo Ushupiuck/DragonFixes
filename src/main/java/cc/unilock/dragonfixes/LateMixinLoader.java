@@ -131,6 +131,9 @@ public class LateMixinLoader implements ILateMixinLoader {
         if (rtg && chromaticraft) {
             mixins.add("rtg.RtgBiomeCacheAccessor");
         }
+        if (rtg && DragonFixesRtgConfig.enableClusteredVegetation) {
+            mixins.add("rtg.ClusteredVegetationMixin");
+        }
         if (rtg) {
             mixins.add("rtg.RtgCarverBiomeMixin");
         }

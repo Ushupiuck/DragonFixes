@@ -15,6 +15,10 @@ Fixes:
   - Restores integer-aligned potion icon texture rows in the crosshair HUD, for both positive and negative effects, without changing layout, texture selection or flashing.
   - Reconstructs missing Liquid Etherium swimming in Legacy: native single-pass travel with Etherium drag/lift, swim jump and ledge escape, impact cushioning, extinguishing, per-entity entry sounds and bounded client bubble/splash effects. Keeps Etherium distinct from water and leaves older builds with their existing movement handler alone.
   - Guards missing AM2 extended player properties in `ShrinkHandler#onEntityLiving`, preventing simulated-player crashes during GuideNH/BlockRenderer6343 scans without disabling shrinking for initialized players.
+- RTG (optional enhancement module, independent of ChromatiCraft)
+  - `rtg.enableClusteredVegetation` (default false) restores the commented-out clustering in `WorldGenGrass`. Disabled means the original single-placement path and RNG are untouched. Enabled uses the historical triangular offsets, skips duplicate candidates, preserves block placement predicates and selects random vegetation once per cluster.
+  - `rtg.grassClusterAttempts=32`, `rtg.doublePlantClusterAttempts=16`, `rtg.leafClusterAttempts=16` and `rtg.vegetationScatterRadius=8` are moderate defaults. Set attempt counts to 128/64/64 for the historical budgets. Radius 8 means +/-7 horizontally; vertical offsets remain +/-3. These are candidate attempts per generator call, not guaranteed plants or a per-chunk count.
+  - Does not change tree/shrub generation, river thresholds, biome IDs or terrain surfaces. Other RTG vegetation using WorldGenGrass is affected too. Restart and use fresh chunks; enabled mode changes the decoration RNG sequence. Existing chunks are not retro-generated.
 - CaveControl
   - Prevents `CaveLoader#getEffectiveBiome` from ever returning a null biome, fixing crashes usually caused by pylon chunk loading (thegamemaster1234)
 - World-generation performance and compatibility

@@ -29,6 +29,7 @@ public class EarlyMixinLoader implements IFMLLoadingPlugin, IEarlyMixinLoader {
             migrateArtefactZoneShaderStrength();
             ConfigurationManager.registerConfig(DragonFixesConfig.class);
             ConfigurationManager.registerConfig(DragonFixesVisualConfig.class);
+            ConfigurationManager.registerConfig(DragonFixesRtgConfig.class);
         } catch (ConfigException e) {
             throw new RuntimeException(e);
         }

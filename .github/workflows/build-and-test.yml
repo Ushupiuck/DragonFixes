@@ -149,6 +149,12 @@ jobs:
           javac --release 8 -d build/preview-tests src/main/java/cc/unilock/dragonfixes/compat/ReikaNumericalSafety.java tests/ReikaNumericalSafetyTest.java
           java -cp build/preview-tests ReikaNumericalSafetyTest
 
+      - name: Check RTG vegetation cluster bounds and sampling parity
+        run: |
+          mkdir -p build/preview-tests
+          javac --release 8 -d build/preview-tests src/main/java/cc/unilock/dragonfixes/compat/rtg/VegetationScatter.java tests/VegetationScatterTest.java
+          java -cp build/preview-tests VegetationScatterTest
+
       - name: Setup the workspace
         run: ./gradlew --build-cache --info --stacktrace setupCIWorkspace
 

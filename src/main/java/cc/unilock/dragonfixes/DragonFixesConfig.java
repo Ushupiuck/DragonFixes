@@ -4,7 +4,7 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 
 @Config(modid = "dragonfixes")
 public class DragonFixesConfig {
-    @Config.Comment("Experimental RTG/EndlessIDs map-generation correction: run map generation once per distinct biome in ascending ID order, as RTG originally did. May change volcano/structure terrain relative to chunks made by the old repeated loop. Test on new worlds.")
+    @Config.Comment("Experimental RTG/EndlessIDs compatibility correction. EndlessIDs invokes RTG map generation once for every column (256 times per chunk); this restores one call per distinct biome in ascending ID order, reducing redundant volcano/map-generation work. Requires both mods. May change terrain features and RNG relative to old chunks; restart and test on new worlds.")
     @Config.DefaultBoolean(false)
     @Config.RequiresMcRestart
     public static boolean optimizeRtgEndlessIdsMapGen;
@@ -52,7 +52,7 @@ public class DragonFixesConfig {
     @Config.RequiresMod(value = {"climatecontrol", "ChromatiCraft"}, mode = Config.RequiresMod.Mode.AND)
     public static boolean fixClimateControlChromaBiomeIntegration;
 
-    @Config.Comment("Fixes ChromatiCraft biome discovery, Shores and Rainbow Stream support, and biome repair in RTG. Changing this can cause borders between old and new chunks.")
+    @Config.Comment("Registers ChromatiCraft realistic-biome wrappers in RTG, preserves native Luminous Cliffs/Shores footprints through RTG's river/beach/ocean repair, and forwards Rainbow Stream river selection to DragonAPI. Does not change ordinary desert vegetation. Requires RTG and ChromatiCraft; changing it can cause borders between old and new chunks.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
     @Config.RequiresMod(value = {"RTG", "ChromatiCraft"}, mode = Config.RequiresMod.Mode.AND)
