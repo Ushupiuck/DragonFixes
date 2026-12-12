@@ -7,6 +7,10 @@ import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.monster.EntityIronGolem;
+import net.minecraft.entity.EntityFlying;
+import net.minecraft.entity.passive.EntityWaterMob;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.AxisAlignedBB;
@@ -61,8 +65,31 @@ public final class EtheriumCompat {
     }
 
     public static boolean canSwim(EntityLivingBase entity) {
-        return entity.ridingEntity == null
+        return !(entity instanceof EntityIronGolem) && entity.ridingEntity == null
                 && (!(entity instanceof EntityPlayer) || !((EntityPlayer) entity).capabilities.isFlying);
+    }
+
+    /** Only ordinary living mob navigation, never players, golems or custom aquatic/flying AI. */
+    public static boolean usesSwimNavigation(Entity entity) {
+        return enabled() && entity instanceof EntityLiving
+                && !(entity instanceof EntityFlying) && !(entity instanceof EntityWaterMob)
+                && canSwim((EntityLivingBase) entity);
+    }
+
+    public static boolean isNavigatingEtherium(Entity entity) {
+        return usesSwimNavigation(entity) && !entity.isInWater() && isImmersed(entity);
+    }
+
+    public static int surfaceY(EntityLiving entity) {
+        World world = entity.worldObj;
+        int x = MathHelper.floor_double(entity.posX);
+        int z = MathHelper.floor_double(entity.posZ);
+        int start = MathHelper.floor_double(entity.boundingBox.minY);
+        for (int y = start; y <= start + 16 && y < world.getHeight(); y++) {
+            if (!world.blockExists(x, y, z)) break;
+            if (!isEtherium(world.getBlock(x, y, z).getMaterial())) return y;
+        }
+        return start;
     }
 
     public static boolean isImmersed(Entity entity) {

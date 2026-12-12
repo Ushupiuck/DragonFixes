@@ -9,7 +9,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.EntityCreature;
+import net.minecraft.entity.EntityLiving;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.Shadow;
@@ -54,13 +54,16 @@ public abstract class EtheriumMovementMixin {
             }
 
             boolean escaping = false;
-            if (!entity.worldObj.isRemote && entity instanceof EntityCreature
+            // Native AI gets first refusal. Only supply escape steering when
+            // it has neither a path nor meaningful movement input.
+            if (!entity.worldObj.isRemote && EtheriumCompat.usesSwimNavigation(entity)
                     && !isMovementBlocked() && entity.riddenByEntity == null
-                    && EtheriumCompat.canSwim(entity)
                     && (immersed || (dragonfixes$escape != null && EtheriumCompat.touches(entity)))
-                    && !entity.isInWater() && !entity.handleLavaMovement()) {
+                    && !entity.isInWater() && !entity.handleLavaMovement()
+                    && ((EntityLiving) entity).getNavigator().noPath()
+                    && Math.abs(strafe) < 0.01F && Math.abs(forward) < 0.01F) {
                 if (dragonfixes$escape == null) dragonfixes$escape = new EtheriumEscape();
-                escaping = dragonfixes$escape.steer((EntityCreature) entity);
+                escaping = dragonfixes$escape.steer((EntityLiving) entity);
                 if (escaping) {
                     strafe = 0.0F;
                     forward = 1.0F;

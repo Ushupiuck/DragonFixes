@@ -1,6 +1,6 @@
 package cc.unilock.dragonfixes.compat.am2;
 
-import net.minecraft.entity.EntityCreature;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
@@ -19,7 +19,7 @@ public final class EtheriumEscape {
     private double targetX;
     private double targetZ;
 
-    public boolean steer(EntityCreature mob) {
+    public boolean steer(EntityLiving mob) {
         if (mob.ticksExisted >= nextSearch) {
             search(mob);
             nextSearch = mob.ticksExisted + RETRY_TICKS;
@@ -37,7 +37,7 @@ public final class EtheriumEscape {
         return true;
     }
 
-    private void search(EntityCreature mob) {
+    private void search(EntityLiving mob) {
         World world = mob.worldObj;
         AxisAlignedBB body = mob.boundingBox;
         // Maintain a useful heading across retries in large pools, but turn

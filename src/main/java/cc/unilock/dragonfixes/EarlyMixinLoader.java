@@ -89,6 +89,9 @@ public class EarlyMixinLoader implements IFMLLoadingPlugin, IEarlyMixinLoader {
         // AM2 is an ordinary mod, so it may not yet be discoverable here.
         // Install vanilla hooks now; enable them only at loadComplete.
         mixins.add("am2.EtheriumMovementMixin");
+        mixins.add("am2.EtheriumNavigationMixin");
+        mixins.add("am2.EtheriumPathFinderMixin");
+        mixins.add("am2.EtheriumSwimmingAIMixin");
         if (cpw.mods.fml.relauncher.FMLLaunchHandler.side().isClient()) {
             mixins.add("am2.EtheriumBubbleMixin");
         }
