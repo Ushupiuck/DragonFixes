@@ -100,6 +100,11 @@ public final class EtheriumCompat {
         return world.isMaterialInBB(AxisAlignedBB.getBoundingBox(minX, minY, minZ, maxX, maxY, maxZ), target);
     }
 
+    static boolean containsEtherium(World world, AxisAlignedBB box) {
+        Material target = material;
+        return target != null && world.isMaterialInBB(box, target);
+    }
+
     public static void protect(EntityLivingBase entity) {
         entity.fallDistance = 0;
         if (entity.isBurning()) entity.extinguish();

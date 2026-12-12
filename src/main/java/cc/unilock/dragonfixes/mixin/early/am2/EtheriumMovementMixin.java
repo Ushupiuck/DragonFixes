@@ -2,14 +2,17 @@ package cc.unilock.dragonfixes.mixin.early.am2;
 
 import cc.unilock.dragonfixes.compat.am2.EtheriumCompat;
 import cc.unilock.dragonfixes.compat.am2.EtheriumPhysics;
+import cc.unilock.dragonfixes.compat.am2.EtheriumEscape;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.EntityCreature;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Slice;
@@ -17,6 +20,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(EntityLivingBase.class)
 public abstract class EtheriumMovementMixin {
+    @Shadow protected abstract boolean isMovementBlocked();
+    @Unique private EtheriumEscape dragonfixes$escape;
     @Unique private boolean dragonfixes$wasInEtherium;
     @Unique private boolean dragonfixes$travelScoped;
     @Unique private boolean dragonfixes$travelInEtherium;
@@ -48,7 +53,29 @@ public abstract class EtheriumMovementMixin {
                 EtheriumCompat.effects(entity, entered);
             }
 
+            boolean escaping = false;
+            if (!entity.worldObj.isRemote && entity instanceof EntityCreature
+                    && !isMovementBlocked() && entity.riddenByEntity == null
+                    && EtheriumCompat.canSwim(entity)
+                    && (immersed || (dragonfixes$escape != null && EtheriumCompat.touches(entity)))
+                    && !entity.isInWater() && !entity.handleLavaMovement()) {
+                if (dragonfixes$escape == null) dragonfixes$escape = new EtheriumEscape();
+                escaping = dragonfixes$escape.steer((EntityCreature) entity);
+                if (escaping) {
+                    strafe = 0.0F;
+                    forward = 1.0F;
+                }
+            } else {
+                dragonfixes$escape = null;
+            }
+
             original.call(entity, strafe, forward);
+
+            if (immersed && escaping && dragonfixes$escape != null && dragonfixes$escape.hasShore()
+                    && entity.isCollidedHorizontally) {
+                // A short swim stroke helps wide creatures clear the bank.
+                entity.motionY = Math.max(entity.motionY, 0.3D);
+            }
 
             if (immersed) {
                 // Flying/special modded living entities can override the entire
