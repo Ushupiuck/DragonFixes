@@ -20,7 +20,7 @@ public final class EtheriumEscape {
     private double targetZ;
 
     public boolean steer(EntityCreature mob) {
-        if (direction < 0 || mob.ticksExisted >= nextSearch) {
+        if (mob.ticksExisted >= nextSearch) {
             search(mob);
             nextSearch = mob.ticksExisted + RETRY_TICKS;
         }
@@ -40,7 +40,10 @@ public final class EtheriumEscape {
     private void search(EntityCreature mob) {
         World world = mob.worldObj;
         AxisAlignedBB body = mob.boundingBox;
-        int start = mob.getRNG().nextInt(8);
+        // Maintain a useful heading across retries in large pools, but turn
+        // away from a blocked direction instead of pushing the same wall.
+        int start = direction >= 0 && !mob.isCollidedHorizontally
+                ? direction : mob.getRNG().nextInt(8);
         int open = 0xff;
         int best = -1;
         int bestDistance = 0;
