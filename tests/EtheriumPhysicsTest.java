@@ -10,6 +10,15 @@ public class EtheriumPhysicsTest {
         check(EtheriumPhysics.VERTICAL_DRAG == 0.05, "vertical drag");
         check(EtheriumPhysics.verticalVelocity(0) == 0.05, "positive buoyancy");
         check(EtheriumPhysics.verticalVelocity(-0.5) > 0, "recover from descent");
+        check(EtheriumPhysics.sinkingVerticalVelocity(-0.5) == -0.4, "golem descent damped");
+        check(EtheriumPhysics.sinkingVerticalVelocity(0) == 0, "no golem buoyancy at rest");
+        check(EtheriumPhysics.sinkingVerticalVelocity(0.42) == 0.42, "golem jump preserved");
+        double sinking = 0;
+        for (int i = 0; i < 100; i++) {
+            sinking = EtheriumPhysics.sinkingVerticalVelocity((sinking - 0.08) * 0.98);
+            check(sinking < 0, "gravity still causes descent");
+        }
+        check(sinking > -0.4 && sinking < -0.2, "bounded sinking speed");
         double speed = -4;
         for (int i = 0; i < 20; i++) speed = EtheriumPhysics.verticalVelocity(speed);
         check(Math.abs(speed - 0.05 / 0.95) < 1e-12, "stable terminal ascent");

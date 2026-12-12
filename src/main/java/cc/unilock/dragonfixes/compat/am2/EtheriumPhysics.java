@@ -5,11 +5,17 @@ public final class EtheriumPhysics {
     public static final double HORIZONTAL_DRAG = 0.5D;
     public static final double VERTICAL_DRAG = 0.05D;
     public static final double LIFT = 0.05D;
+    public static final double SINKING_DRAG = 0.8D;
 
     private EtheriumPhysics() {}
 
     public static double verticalVelocity(double velocity) {
         return velocity * VERTICAL_DRAG + LIFT;
+    }
+
+    /** Dampen downward motion after vanilla gravity without lifting or impeding jumps. */
+    public static double sinkingVerticalVelocity(double velocity) {
+        return velocity < 0.0D ? velocity * SINKING_DRAG : velocity;
     }
 
     // Entry burst, then a small staggered trail instead of two full bursts

@@ -10,6 +10,7 @@ import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.monster.EntityIronGolem;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.Shadow;
@@ -84,7 +85,14 @@ public abstract class EtheriumMovementMixin {
                 // Flying/special modded living entities can override the entire
                 // native travel method. Do not move them twice or erase their
                 // custom controller: apply the passive fluid forces once.
-                if (!dragonfixes$usedEtheriumBranch && EtheriumCompat.canSwim(entity)
+                if (entity instanceof EntityIronGolem && entity.ridingEntity == null
+                        && !entity.isInWater() && !entity.handleLavaMovement()) {
+                    // Keep ground travel, gravity, step height and jump behavior.
+                    // Resistance acts on residual motion, never as positive lift.
+                    entity.motionX *= EtheriumPhysics.HORIZONTAL_DRAG;
+                    entity.motionZ *= EtheriumPhysics.HORIZONTAL_DRAG;
+                    entity.motionY = EtheriumPhysics.sinkingVerticalVelocity(entity.motionY);
+                } else if (!dragonfixes$usedEtheriumBranch && EtheriumCompat.canSwim(entity)
                         && !entity.isInWater()) {
                     entity.motionX *= EtheriumPhysics.HORIZONTAL_DRAG;
                     entity.motionZ *= EtheriumPhysics.HORIZONTAL_DRAG;
