@@ -12,11 +12,12 @@ import cc.unilock.dragonfixes.debug.WorldStartupProfiler;
 import cc.unilock.dragonfixes.compat.SubmergeableLiquidLoggedCompat;
 import cc.unilock.dragonfixes.compat.MineFactoryReloadedCompat;
 import cc.unilock.dragonfixes.compat.MfrMeatCompat;
+import cc.unilock.dragonfixes.compat.MfrFertilizerCompat;
 import cc.unilock.dragonfixes.compat.AE2CSVExportBridge;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-@Mod(modid = DragonFixes.MOD_ID, version = Tags.VERSION, name = "DragonFixes", acceptedMinecraftVersions = "[1.7.10]", acceptableRemoteVersions = "*", dependencies = "after:CaveControl;"+"after:ChromatiCraft;"+"after:DragonRealmCore;"+"after:gtnhlib;"+"after:liquidlogged;"+"after:MineFactoryReloaded;"+"after:gregtech;")
+@Mod(modid = DragonFixes.MOD_ID, version = Tags.VERSION, name = "DragonFixes", acceptedMinecraftVersions = "[1.7.10]", acceptableRemoteVersions = "*", dependencies = "after:CaveControl;"+"after:ChromatiCraft;"+"after:DragonRealmCore;"+"after:gtnhlib;"+"after:liquidlogged;"+"after:MineFactoryReloaded;"+"after:gregtech;"+"after:cropsnh;")
 public class DragonFixes {
     public static final String MOD_ID = "dragonfixes";
     public static final Logger LOGGER = LogManager.getLogger(MOD_ID);
@@ -51,6 +52,7 @@ public class DragonFixes {
         cc.unilock.dragonfixes.compat.BloodMagicAcceleratorCompat.register();
         MineFactoryReloadedCompat.apply();
         MfrMeatCompat.apply();
+        MfrFertilizerCompat.apply();
         AE2CSVExportBridge.startDeferred();
     }
 }

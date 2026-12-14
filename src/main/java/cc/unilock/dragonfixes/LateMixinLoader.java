@@ -32,6 +32,11 @@ public class LateMixinLoader implements ILateMixinLoader {
 
         List<String> mixins = new ArrayList<>();
 
+        if (loadedMods.contains("MineFactoryReloaded") && loadedMods.contains("gregtech")
+                && DragonFixesConfig.fixMfrFertilizer) {
+            mixins.add("mfr.FertilizerOreDictMixin");
+        }
+
         if (FMLLaunchHandler.side().isClient()) {
             if (chromaticraft) {
                 mixins.add("chromaticraft.client.accessor.WarpPointAccessor");
