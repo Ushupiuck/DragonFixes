@@ -142,7 +142,7 @@ public final class MfrHardwareCompat {
     /** Replace only the PRC housing (metadata 1), not the retired plain machine block. */
     private static void patchPrcHousing(List<IRecipe> recipes) {
         ItemStack housing = stack("machineblock", 1);
-        String plastic = "platePlastic";
+        String plastic = firstOre("platePlastic", "platePolyethylene");
         String wire = "wireGt01RedAlloy";
         String circuit = "circuitMV";
         String iron = "plateIron";
@@ -151,8 +151,9 @@ public final class MfrHardwareCompat {
             return;
         }
         for (String ore : new String[] {plastic, wire, circuit, iron}) {
-            if (OreDictionary.getOres(ore, false).isEmpty()) {
-                DragonFixes.LOGGER.warn("MFR PRC housing: missing {}; preserving original recipe.", ore);
+            if (ore == null || OreDictionary.getOres(ore, false).isEmpty()) {
+                DragonFixes.LOGGER.warn("MFR PRC housing: missing {}; preserving original recipe.",
+                        ore == null ? "platePlastic/platePolyethylene" : ore);
                 return;
             }
         }
@@ -162,7 +163,11 @@ public final class MfrHardwareCompat {
             if (same(recipe.getRecipeOutput(), housing)) originals.add(recipe);
         }
         // Respect installations that have already disabled the housing.
-        if (originals.isEmpty()) return;
+        if (originals.isEmpty()) {
+            DragonFixes.LOGGER.warn("MFR PRC housing: no crafting recipe matched {} (metadata {}).",
+                    GameRegistry.findUniqueIdentifierFor(housing.getItem()), housing.getItemDamage());
+            return;
+        }
 
         IRecipe replacement = new ShapedOreRecipe(housing.copy(),
                 "PWP", "WCW", "PIP",
@@ -182,7 +187,7 @@ public final class MfrHardwareCompat {
             return;
         }
 
-        String plastic = "platePlastic";
+        String plastic = firstOre("platePlastic", "platePolyethylene");
         String wire = "wireGt01RedAlloy";
         String lv = "circuitLV";
         if (hasOres(plastic, wire, lv)) {
@@ -201,8 +206,14 @@ public final class MfrHardwareCompat {
 
         try {
             Class<?> materials = Class.forName("gregtech.api.enums.Materials");
+            Object polyethylene;
+            try {
+                polyethylene = materials.getField("Polyethylene").get(null);
+            } catch (NoSuchFieldException ignored) {
+                polyethylene = materials.getField("Plastic").get(null);
+            }
             FluidStack molten = (FluidStack) materials.getMethod("getMolten", long.class)
-                    .invoke(materials.getField("Plastic").get(null), 288L);
+                    .invoke(polyethylene, 288L);
             if (molten == null || molten.getFluid() == null) {
                 DragonFixes.LOGGER.warn("MFR logic cards: molten polyethylene unavailable; preserving higher recipes.");
                 return;
@@ -219,9 +230,16 @@ public final class MfrHardwareCompat {
         }
     }
 
+    private static String firstOre(String... names) {
+        for (String name : names) {
+            if (!OreDictionary.getOres(name, false).isEmpty()) return name;
+        }
+        return null;
+    }
+
     private static boolean hasOres(String... names) {
         for (String name : names) {
-            if (OreDictionary.getOres(name, false).isEmpty()) return false;
+            if (name == null || OreDictionary.getOres(name, false).isEmpty()) return false;
         }
         return true;
     }
