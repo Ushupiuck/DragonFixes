@@ -13,6 +13,7 @@ import cc.unilock.dragonfixes.compat.SubmergeableLiquidLoggedCompat;
 import cc.unilock.dragonfixes.compat.MineFactoryReloadedCompat;
 import cc.unilock.dragonfixes.compat.MfrMeatCompat;
 import cc.unilock.dragonfixes.compat.MfrFertilizerCompat;
+import cc.unilock.dragonfixes.compat.MfrSewageCompat;
 import cc.unilock.dragonfixes.compat.AE2CSVExportBridge;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -53,6 +54,7 @@ public class DragonFixes {
         MineFactoryReloadedCompat.apply();
         MfrMeatCompat.apply();
         MfrFertilizerCompat.apply();
+        MfrSewageCompat.apply();
         AE2CSVExportBridge.startDeferred();
     }
 }

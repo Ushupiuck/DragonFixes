@@ -4,6 +4,12 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 
 @Config(modid = "dragonfixes")
 public class DragonFixesConfig {
+    @Config.Comment("Recovers biomass and trace minerals from MFR sewage in GregTech centrifuges and electrolyzers, including industrial variants. Requires MFR and GregTech.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    @Config.RequiresMod(value = {"MineFactoryReloaded", "gregtech"}, mode = Config.RequiresMod.Mode.AND)
+    public static boolean fixMfrSewageRecovery;
+
     @Config.Comment("Integrates MFR Industrial Fertilizer with GTNH thermal sewage processing and CropsNH (50 potency), removes its brown dye registration and crafting-grid production. Requires MFR and GregTech.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
