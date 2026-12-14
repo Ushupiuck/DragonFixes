@@ -4,6 +4,12 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 
 @Config(modid = "dragonfixes")
 public class DragonFixesConfig {
+    @Config.Comment("Integrates MineFactory Reloaded raw rubber into GTNH resin processing, removes furnace rubber/plastic shortcuts and enables rubber-leaf extraction. Requires MFR, GregTech and IC2.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    @Config.RequiresMod(value = {"MineFactoryReloaded", "gregtech", "IC2"}, mode = Config.RequiresMod.Mode.AND)
+    public static boolean fixMfrRubberProgression;
+
     @Config.Comment("Experimental RTG/EndlessIDs compatibility correction. EndlessIDs invokes RTG map generation once for every column (256 times per chunk); this restores one call per distinct biome in ascending ID order, reducing redundant volcano/map-generation work. Requires both mods. May change terrain features and RNG relative to old chunks; restart and test on new worlds.")
     @Config.DefaultBoolean(false)
     @Config.RequiresMcRestart

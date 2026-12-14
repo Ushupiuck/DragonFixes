@@ -10,11 +10,12 @@ import cpw.mods.fml.common.event.FMLServerStoppedEvent;
 import cc.unilock.dragonfixes.debug.WorldStartupProfiler;
 
 import cc.unilock.dragonfixes.compat.SubmergeableLiquidLoggedCompat;
+import cc.unilock.dragonfixes.compat.MineFactoryReloadedCompat;
 import cc.unilock.dragonfixes.compat.AE2CSVExportBridge;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-@Mod(modid = DragonFixes.MOD_ID, version = Tags.VERSION, name = "DragonFixes", acceptedMinecraftVersions = "[1.7.10]", acceptableRemoteVersions = "*", dependencies = "after:CaveControl;"+"after:ChromatiCraft;"+"after:DragonRealmCore;"+"after:gtnhlib;"+"after:liquidlogged;")
+@Mod(modid = DragonFixes.MOD_ID, version = Tags.VERSION, name = "DragonFixes", acceptedMinecraftVersions = "[1.7.10]", acceptableRemoteVersions = "*", dependencies = "after:CaveControl;"+"after:ChromatiCraft;"+"after:DragonRealmCore;"+"after:gtnhlib;"+"after:liquidlogged;"+"after:MineFactoryReloaded;"+"after:gregtech;")
 public class DragonFixes {
     public static final String MOD_ID = "dragonfixes";
     public static final Logger LOGGER = LogManager.getLogger(MOD_ID);
@@ -47,6 +48,7 @@ public class DragonFixes {
         // enumerate other mods' creative-tab items on its CSV export thread.
         cc.unilock.dragonfixes.compat.am2.EtheriumCompat.initialize();
         cc.unilock.dragonfixes.compat.BloodMagicAcceleratorCompat.register();
+        MineFactoryReloadedCompat.apply();
         AE2CSVExportBridge.startDeferred();
     }
 }
