@@ -2,6 +2,7 @@ package cc.unilock.dragonfixes.compat;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 import net.minecraft.item.Item;
@@ -10,6 +11,7 @@ import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.item.crafting.ShapedRecipes;
 import net.minecraft.item.crafting.ShapelessRecipes;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.oredict.OreDictionary;
 import net.minecraftforge.oredict.ShapedOreRecipe;
 import net.minecraftforge.oredict.ShapelessOreRecipe;
@@ -35,6 +37,7 @@ public final class MfrHardwareCompat {
 
         List<IRecipe> recipes = CraftingManager.getInstance().getRecipeList();
         patchPrcHousing(recipes);
+        patchLogicCards(recipes);
         try {
             Class<?> itemList = Class.forName("gregtech.api.enums.ItemList");
             Method get = itemList.getMethod("get", long.class, Object[].class);
@@ -167,6 +170,102 @@ public final class MfrHardwareCompat {
         recipes.removeAll(originals);
         recipes.add(replacement);
         DragonFixes.LOGGER.info("MFR PRC housing: replaced {} recipes with MV circuit housing recipe.", originals.size());
+    }
+
+    /** Keep the first logic card hand-crafted; manufacture higher tiers in the Assembler. */
+    private static void patchLogicCards(List<IRecipe> recipes) {
+        ItemStack basic = stack("upgrade.logic", 0);
+        ItemStack advanced = stack("upgrade.logic", 1);
+        ItemStack elite = stack("upgrade.logic", 2);
+        if (basic == null || advanced == null || elite == null) {
+            DragonFixes.LOGGER.warn("MFR logic cards: item unavailable; preserving original recipes.");
+            return;
+        }
+
+        String plastic = "platePlastic";
+        String wire = "wireGt01RedAlloy";
+        String lv = "circuitLV";
+        if (hasOres(plastic, wire, lv)) {
+            List<IRecipe> originals = recipesFor(recipes, basic);
+            if (!originals.isEmpty()) {
+                IRecipe replacement = new ShapedOreRecipe(basic.copy(),
+                        "WPW", "PCP", "WPW",
+                        'W', wire, 'P', plastic, 'C', lv);
+                recipes.removeAll(originals);
+                recipes.add(replacement);
+                DragonFixes.LOGGER.info("MFR logic cards: replaced LX-100 crafting recipe.");
+            }
+        } else {
+            DragonFixes.LOGGER.warn("MFR logic cards: missing LX-100 ingredients; preserving original.");
+        }
+
+        try {
+            Class<?> materials = Class.forName("gregtech.api.enums.Materials");
+            FluidStack molten = (FluidStack) materials.getMethod("getMolten", long.class)
+                    .invoke(materials.getField("Plastic").get(null), 288L);
+            if (molten == null || molten.getFluid() == null) {
+                DragonFixes.LOGGER.warn("MFR logic cards: molten polyethylene unavailable; preserving higher recipes.");
+                return;
+            }
+            String cable = "cableGt01RedstoneAlloy";
+            if (!hasOres(cable)) {
+                DragonFixes.LOGGER.warn("MFR logic cards: Redstone Alloy cable unavailable; preserving higher recipes.");
+                return;
+            }
+            registerLogicUpgrade(recipes, basic, advanced, "circuitMV", cable, molten, 120);
+            registerLogicUpgrade(recipes, advanced, elite, "circuitHV", cable, molten, 480);
+        } catch (ReflectiveOperationException | LinkageError e) {
+            DragonFixes.LOGGER.error("MFR logic cards: incompatible GregTech Assembler API.", e);
+        }
+    }
+
+    private static boolean hasOres(String... names) {
+        for (String name : names) {
+            if (OreDictionary.getOres(name, false).isEmpty()) return false;
+        }
+        return true;
+    }
+
+    private static List<IRecipe> recipesFor(List<IRecipe> recipes, ItemStack output) {
+        List<IRecipe> result = new ArrayList<>();
+        for (IRecipe recipe : recipes) {
+            if (same(recipe.getRecipeOutput(), output)) result.add(recipe);
+        }
+        return result;
+    }
+
+    private static void registerLogicUpgrade(List<IRecipe> recipes, ItemStack previous, ItemStack output,
+            String circuit, String cable, FluidStack molten, int power) throws ReflectiveOperationException {
+        List<IRecipe> originals = recipesFor(recipes, output);
+        // Do not resurrect cards deliberately disabled by the pack.
+        if (originals.isEmpty()) return;
+        if (!hasOres(circuit)) {
+            DragonFixes.LOGGER.warn("MFR logic cards: missing {}; preserving original recipe.", circuit);
+            return;
+        }
+
+        Class<?> maps = Class.forName("gregtech.api.recipe.RecipeMaps");
+        Class<?> builder = Class.forName("gregtech.api.util.GTRecipeBuilder");
+        Class<?> mapInterface = Class.forName("gregtech.api.interfaces.IRecipeMap");
+        Object assembler = maps.getField("assemblerRecipes").get(null);
+        Object draft = builder.getMethod("builder").invoke(null);
+        // Use GT's ore-dictionary input overload, not a single concrete circuit.
+        Object[] inputs = {previous.copy(), new Object[] {circuit, 2}, new Object[] {cable, 4}};
+        builder.getMethod("itemInputs", Object[].class).invoke(draft, (Object) inputs);
+        builder.getMethod("itemOutputs", ItemStack[].class)
+                .invoke(draft, (Object) new ItemStack[] {output.copy()});
+        builder.getMethod("fluidInputs", FluidStack[].class)
+                .invoke(draft, (Object) new FluidStack[] {molten.copy()});
+        builder.getMethod("duration", int.class).invoke(draft, 200);
+        builder.getMethod("eut", int.class).invoke(draft, power);
+        Collection<?> registered = (Collection<?>) builder.getMethod("addTo", mapInterface).invoke(draft, assembler);
+        // Never remove the only acquisition path until its replacement is accepted.
+        if (registered.isEmpty()) {
+            DragonFixes.LOGGER.warn("MFR logic cards: Assembler rejected {}; preserving original crafting.", output);
+            return;
+        }
+        recipes.removeAll(originals);
+        DragonFixes.LOGGER.info("MFR logic cards: moved {} to the Assembler at {} EU/t.", output, power);
     }
 
     private static void replaceCannonTank(List<IRecipe> recipes, ItemStack cannon, ItemStack tank, ItemStack piston) {
