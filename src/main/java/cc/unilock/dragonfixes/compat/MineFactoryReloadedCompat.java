@@ -42,6 +42,8 @@ public final class MineFactoryReloadedCompat {
             return;
         }
 
+        removePlasticBlockCrafting();
+
         ItemStack raw = stack(MFR, "rubber.raw", 0);
         ItemStack bar = stack(MFR, "rubber.bar", 0);
         ItemStack plastic = stack(MFR, "plastic.raw", 0);
@@ -75,6 +77,43 @@ public final class MineFactoryReloadedCompat {
         } catch (ReflectiveOperationException | LinkageError e) {
             DragonFixes.LOGGER.error("MFR rubber compatibility could not complete: incompatible GregTech API.", e);
         }
+    }
+
+    /**
+     * MFR Vanilla.registerPlastics adds a four-sheet recipe for one plain
+     * plastic block. Remove only that packing recipe, not decorative variants
+     * or the reverse recipe used by existing blocks.
+     */
+    @SuppressWarnings("unchecked")
+    private static void removePlasticBlockCrafting() {
+        ItemStack sheet = stack(MFR, "plastic.sheet", 0);
+        ItemStack block = stack(MFR, "plastic", 0);
+        if (sheet == null || block == null) {
+            DragonFixes.LOGGER.warn("MFR plastic block: missing sheet or block; skipping crafting removal.");
+            return;
+        }
+
+        List<IRecipe> recipes = CraftingManager.getInstance().getRecipeList();
+        int before = recipes.size();
+        recipes.removeIf(recipe -> {
+            ItemStack output = recipe.getRecipeOutput();
+            if (!same(output, block) || output.stackSize != 1 || output.getItemDamage() != 0) return false;
+
+            Object[] ingredients;
+            if (recipe instanceof ShapedOreRecipe) {
+                ingredients = ((ShapedOreRecipe) recipe).getInput();
+            } else if (recipe instanceof ShapedRecipes) {
+                ingredients = ((ShapedRecipes) recipe).recipeItems;
+            } else {
+                return false;
+            }
+            if (ingredients.length != 4) return false;
+            for (Object ingredient : ingredients) {
+                if (!contains(new Object[] {ingredient}, sheet)) return false;
+            }
+            return true;
+        });
+        DragonFixes.LOGGER.info("MFR plastic block: removed {} four-sheet crafting recipes.", before - recipes.size());
     }
 
     private static ItemStack stack(String mod, String name, int meta) {
