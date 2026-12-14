@@ -34,6 +34,7 @@ public final class MfrHardwareCompat {
                 || !Loader.isModLoaded("gregtech")) return;
 
         List<IRecipe> recipes = CraftingManager.getInstance().getRecipeList();
+        patchPrcHousing(recipes);
         try {
             Class<?> itemList = Class.forName("gregtech.api.enums.ItemList");
             Method get = itemList.getMethod("get", long.class, Object[].class);
@@ -133,6 +134,39 @@ public final class MfrHardwareCompat {
         recipes.removeAll(old);
         recipes.add(replacement);
         DragonFixes.LOGGER.info("MFR conveyor: replaced {} base recipes with LV hardware recipe.", old.size());
+    }
+
+    /** Replace only the PRC housing (metadata 1), not the retired plain machine block. */
+    private static void patchPrcHousing(List<IRecipe> recipes) {
+        ItemStack housing = stack("machineblock", 1);
+        String plastic = "platePlastic";
+        String wire = "wireGt01RedAlloy";
+        String circuit = "circuitMV";
+        String iron = "plateIron";
+        if (housing == null) {
+            DragonFixes.LOGGER.warn("MFR PRC housing: item unavailable; preserving original recipe.");
+            return;
+        }
+        for (String ore : new String[] {plastic, wire, circuit, iron}) {
+            if (OreDictionary.getOres(ore, false).isEmpty()) {
+                DragonFixes.LOGGER.warn("MFR PRC housing: missing {}; preserving original recipe.", ore);
+                return;
+            }
+        }
+
+        List<IRecipe> originals = new ArrayList<>();
+        for (IRecipe recipe : recipes) {
+            if (same(recipe.getRecipeOutput(), housing)) originals.add(recipe);
+        }
+        // Respect installations that have already disabled the housing.
+        if (originals.isEmpty()) return;
+
+        IRecipe replacement = new ShapedOreRecipe(housing.copy(),
+                "PWP", "WCW", "PIP",
+                'P', plastic, 'W', wire, 'C', circuit, 'I', iron);
+        recipes.removeAll(originals);
+        recipes.add(replacement);
+        DragonFixes.LOGGER.info("MFR PRC housing: replaced {} recipes with MV circuit housing recipe.", originals.size());
     }
 
     private static void replaceCannonTank(List<IRecipe> recipes, ItemStack cannon, ItemStack tank, ItemStack piston) {
