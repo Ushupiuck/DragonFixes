@@ -11,6 +11,7 @@ import cc.unilock.dragonfixes.debug.WorldStartupProfiler;
 
 import cc.unilock.dragonfixes.compat.SubmergeableLiquidLoggedCompat;
 import cc.unilock.dragonfixes.compat.MineFactoryReloadedCompat;
+import cc.unilock.dragonfixes.compat.MfrMeatCompat;
 import cc.unilock.dragonfixes.compat.AE2CSVExportBridge;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -49,6 +50,7 @@ public class DragonFixes {
         cc.unilock.dragonfixes.compat.am2.EtheriumCompat.initialize();
         cc.unilock.dragonfixes.compat.BloodMagicAcceleratorCompat.register();
         MineFactoryReloadedCompat.apply();
+        MfrMeatCompat.apply();
         AE2CSVExportBridge.startDeferred();
     }
 }

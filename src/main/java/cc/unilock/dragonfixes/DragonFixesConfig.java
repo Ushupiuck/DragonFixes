@@ -4,6 +4,12 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 
 @Config(modid = "dragonfixes")
 public class DragonFixesConfig {
+    @Config.Comment("Uses GregTech compressors for MFR meat packing and macerators for irreversible mincemeat recycling instead of crafting-grid conversions. Requires MFR and GregTech.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    @Config.RequiresMod(value = {"MineFactoryReloaded", "gregtech"}, mode = Config.RequiresMod.Mode.AND)
+    public static boolean fixMfrMeatProcessing;
+
     @Config.Comment("Integrates MineFactory Reloaded raw rubber into GTNH resin processing, removes furnace rubber/plastic shortcuts and enables rubber-leaf extraction. Requires MFR, GregTech and IC2.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
