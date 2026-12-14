@@ -11,6 +11,7 @@ import java.util.Map;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.item.crafting.FurnaceRecipes;
@@ -61,6 +62,7 @@ public final class MineFactoryReloadedCompat {
             registerOreIfMissing(resin);
             int furnace = removeSmelting(raw, bar, plastic);
             int crafting = patchCrafting(raw, resin);
+            patchPlasticArmor();
             // Retain access to MFR's own raw plastic for recipes that require its
             // exact item. Use a finished plate, not dust, to avoid bypassing forming.
             if (!OreDictionary.getOres("platePolyethylene", false).isEmpty()) {
@@ -177,6 +179,80 @@ public final class MineFactoryReloadedCompat {
             }
         }
         return changes;
+    }
+
+    /**
+     * Match the existing MFR plastic-only armor recipes by output ownership, armor
+     * slot and sheet count. Do not guess registry names or enable recipes that MFR
+     * has disabled. Other armor (including sunglasses) is deliberately excluded.
+     */
+    @SuppressWarnings("unchecked")
+    private static void patchPlasticArmor() {
+        ItemStack sheet = stack(MFR, "plastic.sheet", 0);
+        if (sheet == null || OreDictionary.getOres("sheetPlastic", false).isEmpty()
+                || OreDictionary.getOres("craftingToolSoftHammer", false).isEmpty()) {
+            DragonFixes.LOGGER.warn("MFR plastic armor: missing sheet or soft mallet ingredient; leaving recipes unchanged.");
+            return;
+        }
+
+        String[][] patterns = {
+                {"PPP", "PMP"},
+                {"PMP", "PPP", "PPP"},
+                {"PPP", "PMP", "P P"},
+                {"P P", "PMP"}
+        };
+        int[] sheetCounts = {5, 8, 7, 4};
+        List<IRecipe> recipes = CraftingManager.getInstance().getRecipeList();
+        List<IRecipe> replaced = new ArrayList<>();
+        List<IRecipe> replacements = new ArrayList<>();
+        List<ItemStack> seen = new ArrayList<>();
+
+        for (IRecipe recipe : recipes) {
+            ItemStack output = recipe.getRecipeOutput();
+            if (output == null || !(output.getItem() instanceof ItemArmor)) continue;
+            GameRegistry.UniqueIdentifier owner = GameRegistry.findUniqueIdentifierFor(output.getItem());
+            if (owner == null || !MFR.equals(owner.modId)) continue;
+            int slot = ((ItemArmor) output.getItem()).armorType;
+            if (slot < 0 || slot >= patterns.length) continue;
+
+            Object[] ingredients;
+            if (recipe instanceof ShapedOreRecipe) {
+                ingredients = ((ShapedOreRecipe) recipe).getInput();
+            } else if (recipe instanceof ShapedRecipes) {
+                ingredients = ((ShapedRecipes) recipe).recipeItems;
+            } else {
+                continue;
+            }
+
+            int count = 0;
+            boolean plasticOnly = true;
+            for (Object ingredient : ingredients) {
+                if (ingredient == null) continue;
+                if (!contains(new Object[] {ingredient}, sheet)) {
+                    plasticOnly = false;
+                    break;
+                }
+                count++;
+            }
+            if (!plasticOnly || count != sheetCounts[slot]) continue;
+
+            replaced.add(recipe);
+            if (contains(seen.toArray(), output)) continue;
+            seen.add(output.copy());
+            List<Object> definition = new ArrayList<>();
+            for (String row : patterns[slot]) definition.add(row);
+            definition.add('P');
+            definition.add("sheetPlastic");
+            definition.add('M');
+            definition.add("craftingToolSoftHammer");
+            replacements.add(new ShapedOreRecipe(output.copy(), definition.toArray()));
+        }
+
+        // Construct all replacements before removing the originals.
+        recipes.removeAll(replaced);
+        recipes.addAll(replacements);
+        DragonFixes.LOGGER.info("MFR plastic armor: replaced {} original recipes with {} soft-mallet recipes.",
+                replaced.size(), replacements.size());
     }
 
     /** Keep GT-specific names isolated; DragonFixes still loads without GregTech. */
