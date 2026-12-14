@@ -4,6 +4,12 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 
 @Config(modid = "dragonfixes")
 public class DragonFixesConfig {
+    @Config.Comment("Registers MFR/shared GalaxySpace biofuel as a GregTech combustion fuel at 192 EU/L (ethanol equivalent), unless already registered. Requires MFR and GregTech.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    @Config.RequiresMod(value = {"MineFactoryReloaded", "gregtech"}, mode = Config.RequiresMod.Mode.AND)
+    public static boolean fixMfrBiofuel;
+
     @Config.Comment("Preserves the historical GT++ sludge Chemical Dehydrator recipe if no native sludge-only recipe exists. Requires MFR and GregTech.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
