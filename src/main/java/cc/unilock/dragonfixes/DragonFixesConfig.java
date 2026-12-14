@@ -4,6 +4,12 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 
 @Config(modid = "dragonfixes")
 public class DragonFixesConfig {
+    @Config.Comment("Uses LV components for MFR conveyors and the potato cannon, and retires the plain machine block and plastic tank when no remaining crafting recipes require them. Requires MFR and GregTech.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    @Config.RequiresMod(value = {"MineFactoryReloaded", "gregtech"}, mode = Config.RequiresMod.Mode.AND)
+    public static boolean fixMfrHardware;
+
     @Config.Comment("Retires MFR's duplicate sugar charcoal item and block in favor of GTNH's existing coke oven chain, with one-way conversion for old stacks and NEI hiding. Requires MFR and GregTech.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
