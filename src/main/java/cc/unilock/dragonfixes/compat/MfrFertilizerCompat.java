@@ -52,9 +52,10 @@ public final class MfrFertilizerCompat {
         }
         try {
             ThermalRecipes recipes = new ThermalRecipes();
-            boolean heater = recipes.ensure("fluidHeaterRecipes", sewage, fertilizer, 200, 16);
-            // Same 2,000 L yield; quicker and slightly cheaper per item, MV tier.
-            boolean dehydrator = recipes.ensure("chemicalDehydratorRecipes", sewage, fertilizer, 40, 64);
+            // MFR sewage production is gated behind Ender IO machinery in GTNH.
+            boolean heater = recipes.ensure("fluidHeaterRecipes", sewage, fertilizer, 200, 60);
+            // Both recipes start at MV; specialization doubles throughput and saves 20% EU per item.
+            boolean dehydrator = recipes.ensure("chemicalDehydratorRecipes", sewage, fertilizer, 100, 96);
             int removed = heater && dehydrator ? removeCrafting(fertilizer) : 0;
             DragonFixes.LOGGER.info("MFR fertilizer: heater={}, dehydrator={}, crafting recipes removed={}.",
                     heater, dehydrator, removed);
