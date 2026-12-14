@@ -144,7 +144,8 @@ public final class MfrHardwareCompat {
         ItemStack housing = stack("machineblock", 1);
         String plastic = firstOre("platePlastic", "platePolyethylene");
         String wire = "wireGt01RedAlloy";
-        String circuit = "circuitMV";
+        // GT tier fields LV/MV/HV retain the internal material names Basic/Good/Advanced.
+        String circuit = firstOre("circuitGood", "circuitMV");
         String iron = "plateIron";
         if (housing == null) {
             DragonFixes.LOGGER.warn("MFR PRC housing: item unavailable; preserving original recipe.");
@@ -153,7 +154,7 @@ public final class MfrHardwareCompat {
         for (String ore : new String[] {plastic, wire, circuit, iron}) {
             if (ore == null || OreDictionary.getOres(ore, false).isEmpty()) {
                 DragonFixes.LOGGER.warn("MFR PRC housing: missing {}; preserving original recipe.",
-                        ore == null ? "platePlastic/platePolyethylene" : ore);
+                        ore == null ? "polyethylene plate or MV circuit" : ore);
                 return;
             }
         }
@@ -189,7 +190,7 @@ public final class MfrHardwareCompat {
 
         String plastic = firstOre("platePlastic", "platePolyethylene");
         String wire = "wireGt01RedAlloy";
-        String lv = "circuitLV";
+        String lv = firstOre("circuitBasic", "circuitLV");
         if (hasOres(plastic, wire, lv)) {
             List<IRecipe> originals = recipesFor(recipes, basic);
             if (!originals.isEmpty()) {
@@ -223,8 +224,8 @@ public final class MfrHardwareCompat {
                 DragonFixes.LOGGER.warn("MFR logic cards: Redstone Alloy cable unavailable; preserving higher recipes.");
                 return;
             }
-            registerLogicUpgrade(recipes, basic, advanced, "circuitMV", cable, molten, 120);
-            registerLogicUpgrade(recipes, advanced, elite, "circuitHV", cable, molten, 480);
+            registerLogicUpgrade(recipes, basic, advanced, firstOre("circuitGood", "circuitMV"), cable, molten, 120);
+            registerLogicUpgrade(recipes, advanced, elite, firstOre("circuitAdvanced", "circuitHV"), cable, molten, 480);
         } catch (ReflectiveOperationException | LinkageError e) {
             DragonFixes.LOGGER.error("MFR logic cards: incompatible GregTech Assembler API.", e);
         }
@@ -258,7 +259,8 @@ public final class MfrHardwareCompat {
         // Do not resurrect cards deliberately disabled by the pack.
         if (originals.isEmpty()) return;
         if (!hasOres(circuit)) {
-            DragonFixes.LOGGER.warn("MFR logic cards: missing {}; preserving original recipe.", circuit);
+            DragonFixes.LOGGER.warn("MFR logic cards: missing {} circuit; preserving original recipe for {}.",
+                    power == 120 ? "MV" : "HV", output);
             return;
         }
 
