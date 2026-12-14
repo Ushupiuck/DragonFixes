@@ -63,10 +63,12 @@ public final class MineFactoryReloadedCompat {
             int furnace = removeSmelting(raw, bar, plastic);
             int crafting = patchCrafting(raw, resin);
             patchPlasticArmor();
+            patchSunglasses();
             // Retain access to MFR's own raw plastic for recipes that require its
             // exact item. Use a finished plate, not dust, to avoid bypassing forming.
-            if (!OreDictionary.getOres("platePolyethylene", false).isEmpty()) {
-                GameRegistry.addRecipe(new ShapelessOreRecipe(plastic.copy(), "platePolyethylene"));
+            String plate = firstOre("platePlastic", "platePolyethylene");
+            if (plate != null) {
+                GameRegistry.addRecipe(new ShapelessOreRecipe(plastic.copy(), plate));
             }
             DragonFixes.LOGGER.info("MFR rubber compatibility: {} machine aliases, {} furnace removals, {} crafting changes.",
                     machines, furnace, crafting);
@@ -189,8 +191,8 @@ public final class MineFactoryReloadedCompat {
     @SuppressWarnings("unchecked")
     private static void patchPlasticArmor() {
         ItemStack sheet = stack(MFR, "plastic.sheet", 0);
-        if (sheet == null || OreDictionary.getOres("sheetPlastic", false).isEmpty()
-                || OreDictionary.getOres("craftingToolSoftHammer", false).isEmpty()) {
+        String mallet = firstOre("craftingToolSoftMallet", "craftingToolSoftHammer");
+        if (sheet == null || OreDictionary.getOres("sheetPlastic", false).isEmpty() || mallet == null) {
             DragonFixes.LOGGER.warn("MFR plastic armor: missing sheet or soft mallet ingredient; leaving recipes unchanged.");
             return;
         }
@@ -244,7 +246,7 @@ public final class MineFactoryReloadedCompat {
             definition.add('P');
             definition.add("sheetPlastic");
             definition.add('M');
-            definition.add("craftingToolSoftHammer");
+            definition.add(mallet);
             replacements.add(new ShapedOreRecipe(output.copy(), definition.toArray()));
         }
 
@@ -253,6 +255,55 @@ public final class MineFactoryReloadedCompat {
         recipes.addAll(replacements);
         DragonFixes.LOGGER.info("MFR plastic armor: replaced {} original recipes with {} soft-mallet recipes.",
                 replaced.size(), replacements.size());
+    }
+
+    private static String firstOre(String... names) {
+        for (String name : names) {
+            if (!OreDictionary.getOres(name, false).isEmpty()) return name;
+        }
+        return null;
+    }
+
+    /**
+     * Use the GTNH BiblioCraft reading-glasses layout with polyethylene
+     * hardware and MFR's original black stained glass panes.
+     */
+    @SuppressWarnings("unchecked")
+    private static void patchSunglasses() {
+        ItemStack sunglasses = stack(MFR, "glass.helm", 0);
+        if (sunglasses == null) return;
+
+        // The modern display name is Polyethylene, but its GT internal
+        // material name is still Plastic. Accept the explicit name as a fallback.
+        String rod = firstOre("stickPlastic", "stickPolyethylene");
+        String ring = firstOre("ringPlastic", "ringPolyethylene");
+        String screw = firstOre("screwPlastic", "screwPolyethylene");
+        String bolt = firstOre("boltPlastic", "boltPolyethylene");
+        String driver = firstOre("craftingToolScrewdriver");
+        if (rod == null || ring == null || screw == null || bolt == null || driver == null) {
+            DragonFixes.LOGGER.warn("MFR sunglasses: missing polyethylene component or screwdriver; leaving recipes unchanged.");
+            return;
+        }
+
+        List<IRecipe> recipes = CraftingManager.getInstance().getRecipeList();
+        List<IRecipe> originals = new ArrayList<>();
+        for (IRecipe recipe : recipes) {
+            if (same(recipe.getRecipeOutput(), sunglasses)) originals.add(recipe);
+        }
+        // Do not re-enable an item whose crafting recipe was disabled.
+        if (originals.isEmpty()) return;
+
+        // Black is metadata 15 on the vanilla stained glass pane.
+        ItemStack blackPane = new ItemStack(Blocks.stained_glass_pane, 1, 15);
+        IRecipe replacement = new ShapedOreRecipe(sunglasses.copy(),
+                "RSR", "OBO", "GDG",
+                'R', rod, 'S', screw, 'O', ring, 'B', bolt,
+                'G', blackPane, 'D', driver);
+
+        recipes.removeAll(originals);
+        recipes.add(replacement);
+        DragonFixes.LOGGER.info("MFR sunglasses: replaced {} crafting recipes with the polyethylene hardware recipe.",
+                originals.size());
     }
 
     /** Keep GT-specific names isolated; DragonFixes still loads without GregTech. */
