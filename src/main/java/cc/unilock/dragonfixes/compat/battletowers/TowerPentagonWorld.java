@@ -56,7 +56,7 @@ public final class TowerPentagonWorld extends WorldSavedData {
         // destination is already populated, abandon it instead of retroactively
         // placing a structure in an explored area.
         if (Math.abs(16L * retry[0] + 8) >= 29999984 || Math.abs(16L * retry[1] + 8) >= 29999984
-                || pattern.isPrimary(retry[0], retry[1])) return;
+                || !pattern.retryClear(cx, cz, retry[0], retry[1])) return;
         if (world.getChunkProvider().chunkExists(retry[0], retry[1])
                 && world.getChunkFromChunkCoords(retry[0], retry[1]).isTerrainPopulated) return;
         TowerPentagonWorld data = data(world);

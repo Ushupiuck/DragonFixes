@@ -1,85 +1,229 @@
 package cc.unilock.dragonfixes.compat.battletowers;
 
-/** Seeded alternating regular and inverted pentagons, with n candidate slots per side on ring n. */
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Seeded pentagons and octagons with local deterministic greedy separation. */
 public final class TowerPentagons {
     public static final int RADIUS_STEP = 816;
     public static final int RETRY_CHUNKS = 10;
+    public static final int MIN_SEPARATION = 600;
     private static final int LIMIT = 30000000;
-    private static final double APOTHEM_RATIO = Math.cos(Math.PI / 5);
+    private static final int CELL = (MIN_SEPARATION + 15) / 16;
+    private static final int CACHE_LIMIT = 2048;
     private final long seed;
-    private final double[] vx = new double[5];
-    private final double[] vz = new double[5];
+    private final Shape pentagon;
+    private final Shape octagon;
+    private final int colorOffset;
+    private final Map<Long, List<Long>> cache = new LinkedHashMap<>(128, 0.75F, true);
 
     public TowerPentagons(long seed, int dimension) {
         this.seed = mix(seed ^ (0x9e3779b97f4a7c15L * dimension) ^ 0x4254544f57455253L);
         double phase = unit(this.seed) * 2 * Math.PI;
-        for (int i = 0; i < 5; i++) {
-            double angle = phase + i * 2 * Math.PI / 5;
-            vx[i] = Math.cos(angle);
-            vz[i] = Math.sin(angle);
-        }
+        pentagon = new Shape(5, phase);
+        octagon = new Shape(8, phase + Math.PI / 8);
+        colorOffset = (int) (this.seed & 3);
     }
 
-    public boolean isPrimary(int chunkX, int chunkZ) {
-        long x = 16L * chunkX + 8;
-        long z = 16L * chunkZ + 8;
-        if (Math.abs(x) >= LIMIT - 16 || Math.abs(z) >= LIMIT - 16) return false;
-        return matchesOrientation(chunkX, chunkZ, x, z, 1)
-                || matchesOrientation(chunkX, chunkZ, x, z, -1);
+    public static int sides(int ring) {
+        return (ring & 1) == 0 ? 8 : 5;
     }
 
-    private boolean matchesOrientation(int chunkX, int chunkZ, long x, long z, int orientation) {
-        double gauge = Double.NEGATIVE_INFINITY;
-        for (int side = 0; side < 5; side++) {
-            int next = (side + 1) % 5;
-            // Midpoint of unit-circle edge is the outward normal times apothem.
-            double projection = ((vx[side] + vx[next]) * x + (vz[side] + vz[next]) * z)
-                    * orientation / (2 * APOTHEM_RATIO * APOTHEM_RATIO);
-            gauge = Math.max(gauge, projection);
-        }
-        int ring = (int) Math.round(gauge / RADIUS_STEP);
-        // Chunk-center rounding moves a point by at most sqrt(128) blocks.
-        if (ring < 1 || orientation != orientation(ring)
-                || Math.abs(gauge - ring * (double) RADIUS_STEP) > 16) return false;
-        // Inverse edge projection finds the nearby slot directly, even millions
-        // of blocks from origin. Never enumerate the full pentagon.
-        for (int side = 0; side < 5; side++) {
-            int next = (side + 1) % 5;
-            double ax = orientation * vx[side] * ring * RADIUS_STEP;
-            double az = orientation * vz[side] * ring * RADIUS_STEP;
-            double dx = orientation * (vx[next] - vx[side]) * RADIUS_STEP;
-            double dz = orientation * (vz[next] - vz[side]) * RADIUS_STEP;
-            int slot = (int) Math.round(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz));
-            for (int i = Math.max(0, slot - 1); i <= Math.min(ring - 1, slot + 1); i++) {
-                if (chunk(ax + i * dx) == chunkX && chunk(az + i * dz) == chunkZ) return true;
-            }
-        }
-        return false;
+    public static int slotsPerSide(int ring) {
+        return (ring & 1) == 0 ? Math.max(1, (int) Math.round(5.0 * ring / 8)) : ring;
     }
 
     public int[] candidate(int ring, int side, int slot) {
-        if (ring < 1 || side < 0 || side >= 5 || slot < 0 || slot >= ring) {
-            throw new IllegalArgumentException("Invalid pentagon slot");
+        if (ring < 1 || side < 0 || side >= sides(ring) || slot < 0 || slot >= slotsPerSide(ring)) {
+            throw new IllegalArgumentException("Invalid polygon slot");
         }
-        int next = (side + 1) % 5;
-        int orientation = orientation(ring);
-        double x = orientation * vx[side] * ring * RADIUS_STEP + orientation * (vx[next] - vx[side]) * RADIUS_STEP * slot;
-        double z = orientation * vz[side] * ring * RADIUS_STEP + orientation * (vz[next] - vz[side]) * RADIUS_STEP * slot;
-        return new int[] {chunk(x), chunk(z)};
+        long key = ((ring & 1) == 0 ? octagon : pentagon).candidate(ring, side, slot);
+        return new int[] {x(key), z(key)};
     }
 
-    private static int orientation(int ring) {
-        return (ring & 1) == 0 ? -1 : 1;
+    public boolean isRawPrimary(int cx, int cz) {
+        if (!inBounds(cx, cz)) return false;
+        double x = 16.0 * cx + 8;
+        double z = 16.0 * cz + 8;
+        return pentagon.matches(cx, cz, x, z, 1) || octagon.matches(cx, cz, x, z, 0);
     }
 
-    public int[] retry(int chunkX, int chunkZ) {
-        double angle = unit(mix(seed ^ key(chunkX, chunkZ) ^ 0x52455452594c4f4eL)) * 2 * Math.PI;
-        return new int[] {chunkX + (int) Math.round(RETRY_CHUNKS * Math.cos(angle)),
-                chunkZ + (int) Math.round(RETRY_CHUNKS * Math.sin(angle))};
+    public synchronized boolean isPrimary(int cx, int cz) {
+        return isRawPrimary(cx, cz)
+                && acceptedCell(Math.floorDiv(cx, CELL), Math.floorDiv(cz, CELL)).contains(key(cx, cz));
+    }
+
+    // Four cell colors: same-color cells cannot conflict; lower numeric colors
+    // have priority. Recursion is at most four levels. Within each cell, use
+    // seeded candidate order. Only accepted candidates exclude other candidates.
+    private List<Long> acceptedCell(int cx, int cz) {
+        long cellKey = key(cx, cz);
+        List<Long> cached = cache.get(cellKey);
+        if (cached != null) return cached;
+        List<Long> neighbors = new ArrayList<>();
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (color(cx + dx, cz + dz) < color(cx, cz)) {
+                    neighbors.addAll(acceptedCell(cx + dx, cz + dz));
+                }
+            }
+        }
+        Set<Long> raw = new HashSet<>();
+        pentagon.collect(cx, cz, 1, raw);
+        octagon.collect(cx, cz, 0, raw);
+        List<Long> candidates = new ArrayList<>(raw);
+        candidates.sort((a, b) -> Long.compareUnsigned(mix(seed ^ a), mix(seed ^ b)));
+        List<Long> accepted = new ArrayList<>();
+        for (long candidate : candidates) {
+            if (!conflicts(candidate, neighbors) && !conflicts(candidate, accepted)) accepted.add(candidate);
+        }
+        cache.put(cellKey, accepted);
+        if (cache.size() > CACHE_LIMIT) cache.remove(cache.keySet().iterator().next());
+        return accepted;
+    }
+
+    private int color(int x, int z) {
+        return ((x & 1) | ((z & 1) << 1)) ^ colorOffset;
+    }
+
+    private static boolean conflicts(long candidate, List<Long> others) {
+        for (long other : others) if (tooClose(candidate, other)) return true;
+        return false;
+    }
+
+    private static boolean tooClose(long a, long b) {
+        long dx = 16L * (x(a) - (long) x(b));
+        long dz = 16L * (z(a) - (long) z(b));
+        return dx * dx + dz * dz < (long) MIN_SEPARATION * MIN_SEPARATION;
+    }
+
+    public synchronized boolean retryClear(int sx, int sz, int rx, int rz) {
+        if (!inBounds(rx, rz) || isRawPrimary(rx, rz)) return false;
+        int cx = Math.floorDiv(rx, CELL);
+        int cz = Math.floorDiv(rz, CELL);
+        long source = key(sx, sz);
+        long retry = key(rx, rz);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                for (long other : acceptedCell(cx + dx, cz + dz)) {
+                    if (other != source && tooClose(retry, other)) return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    public int[] retry(int cx, int cz) {
+        double angle = unit(mix(seed ^ key(cx, cz) ^ 0x52455452594c4f4eL)) * 2 * Math.PI;
+        return new int[] {cx + (int) Math.round(RETRY_CHUNKS * Math.cos(angle)),
+                cz + (int) Math.round(RETRY_CHUNKS * Math.sin(angle))};
+    }
+
+    private static final class Shape {
+        final int sides;
+        final double apothem;
+        final double[] vx;
+        final double[] vz;
+
+        Shape(int sides, double phase) {
+            this.sides = sides;
+            apothem = Math.cos(Math.PI / sides);
+            vx = new double[sides];
+            vz = new double[sides];
+            for (int i = 0; i < sides; i++) {
+                double angle = phase + i * 2 * Math.PI / sides;
+                vx[i] = Math.cos(angle);
+                vz[i] = Math.sin(angle);
+            }
+        }
+
+        double gauge(double x, double z) {
+            double result = Double.NEGATIVE_INFINITY;
+            for (int side = 0; side < sides; side++) {
+                int next = (side + 1) % sides;
+                result = Math.max(result, ((vx[side] + vx[next]) * x + (vz[side] + vz[next]) * z)
+                        / (2 * apothem * apothem));
+            }
+            return result;
+        }
+
+        long candidate(int ring, int side, int slot) {
+            int next = (side + 1) % sides;
+            double radius = ring * (double) RADIUS_STEP;
+            double fraction = (double) slot / slotsPerSide(ring);
+            return key(chunk(radius * (vx[side] + (vx[next] - vx[side]) * fraction)),
+                    chunk(radius * (vz[side] + (vz[next] - vz[side]) * fraction)));
+        }
+
+        double projectedSlot(int ring, int side, double x, double z) {
+            int next = (side + 1) % sides;
+            double radius = ring * (double) RADIUS_STEP;
+            double dx = vx[next] - vx[side];
+            double dz = vz[next] - vz[side];
+            return ((x - vx[side] * radius) * dx + (z - vz[side] * radius) * dz)
+                    * slotsPerSide(ring) / (radius * (dx * dx + dz * dz));
+        }
+
+        boolean matches(int cx, int cz, double x, double z, int parity) {
+            double g = gauge(x, z);
+            int ring = (int) Math.round(g / RADIUS_STEP);
+            if (ring < 1 || (ring & 1) != parity || Math.abs(g - ring * (double) RADIUS_STEP) > 16) return false;
+            for (int side = 0; side < sides; side++) {
+                int slot = (int) Math.round(projectedSlot(ring, side, x, z));
+                for (int i = Math.max(0, slot - 1); i <= Math.min(slotsPerSide(ring) - 1, slot + 1); i++) {
+                    if (candidate(ring, side, i) == key(cx, cz)) return true;
+                }
+            }
+            return false;
+        }
+
+        void collect(int cx, int cz, int parity, Set<Long> result) {
+            int minX = cx * CELL;
+            int minZ = cz * CELL;
+            double x = 16.0 * minX + 8.0 * CELL;
+            double z = 16.0 * minZ + 8.0 * CELL;
+            double reach = Math.sqrt(2) * 8 * CELL + 16;
+            double g = gauge(x, z);
+            double band = reach / apothem;
+            int low = Math.max(1, (int) Math.ceil((g - band) / RADIUS_STEP));
+            int high = (int) Math.floor((g + band) / RADIUS_STEP);
+            for (int ring = low; ring <= high; ring++) {
+                if ((ring & 1) != parity) continue;
+                int slots = slotsPerSide(ring);
+                double step = 2 * Math.sin(Math.PI / sides) * ring * RADIUS_STEP / slots;
+                int half = (int) Math.ceil(reach / step) + 1;
+                for (int side = 0; side < sides; side++) {
+                    int middle = (int) Math.round(projectedSlot(ring, side, x, z));
+                    for (int slot = Math.max(0, middle - half); slot <= Math.min(slots - 1, middle + half); slot++) {
+                        long candidate = candidate(ring, side, slot);
+                        int px = x(candidate);
+                        int pz = z(candidate);
+                        if (px >= minX && px < minX + CELL && pz >= minZ && pz < minZ + CELL
+                                && inBounds(px, pz)) result.add(candidate);
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean inBounds(int x, int z) {
+        return Math.abs(16L * x + 8) < LIMIT - 16 && Math.abs(16L * z + 8) < LIMIT - 16;
     }
 
     private static int chunk(double block) {
         return (int) Math.floor(block / 16);
+    }
+
+    private static int x(long key) {
+        return (int) (key >> 32);
+    }
+
+    private static int z(long key) {
+        return (int) key;
     }
 
     public static long key(int x, int z) {

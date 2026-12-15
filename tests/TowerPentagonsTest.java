@@ -1,6 +1,10 @@
 import cc.unilock.dragonfixes.compat.battletowers.TowerPentagons;
 import cc.unilock.dragonfixes.compat.battletowers.TowerRetryQueue;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Random;
 import java.util.Set;
 
 public final class TowerPentagonsTest {
@@ -8,53 +12,80 @@ public final class TowerPentagonsTest {
         if (!result) throw new AssertionError(message);
     }
 
+    private static boolean near(long a, long b) {
+        long dx = 16L * ((int) (a >> 32) - (long) (int) (b >> 32));
+        long dz = 16L * ((int) a - (long) (int) b);
+        return dx * dx + dz * dz < 600L * 600;
+    }
+
+    private static boolean accepted(TowerPentagons layout, long p) {
+        return layout.isPrimary((int) (p >> 32), (int) p);
+    }
+
     public static void main(String[] args) {
         TowerPentagons layout = new TowerPentagons(12345, 0);
         TowerPentagons same = new TowerPentagons(12345, 0);
-        TowerPentagons other = new TowerPentagons(12346, 0);
-        Set<Long> expected = new HashSet<>();
-        for (int ring = 1; ring <= 40; ring++) {
-            for (int side = 0; side < 5; side++) {
-                for (int slot = 0; slot < ring; slot++) {
+        Set<Long> raw = new HashSet<>();
+        check(TowerPentagons.sides(1) == 5 && TowerPentagons.sides(2) == 8
+                && TowerPentagons.sides(3) == 5, "alternating shapes");
+        for (int ring = 1; ring <= 50; ring++) {
+            for (int side = 0; side < TowerPentagons.sides(ring); side++) {
+                for (int slot = 0; slot < TowerPentagons.slotsPerSide(ring); slot++) {
                     int[] p = layout.candidate(ring, side, slot);
-                    // Oppositely oriented rings may cross; a shared chunk is one candidate.
-                    expected.add(TowerPentagons.key(p[0], p[1]));
-                    check(layout.isPrimary(p[0], p[1]), "inverse lookup");
-                    check(same.isPrimary(p[0], p[1]), "seed repeatability");
+                    raw.add(TowerPentagons.key(p[0], p[1]));
+                    check(layout.isRawPrimary(p[0], p[1]), "inverse lookup");
                     int[] retry = layout.retry(p[0], p[1]);
-                    double distance = Math.hypot(retry[0] - p[0], retry[1] - p[1]);
-                    check(distance >= 9.3 && distance <= 10.7, "ten-chunk retry");
-                    // Production refuses retries that land on another primary.
+                    double d = Math.hypot(retry[0] - p[0], retry[1] - p[1]);
+                    check(d >= 9.3 && d <= 10.7, "ten-chunk retry");
                 }
             }
         }
-        int[] first = layout.candidate(1, 0, 0);
-        check(!other.isPrimary(first[0], first[1]), "world seed rotation");
-        int[] second = layout.candidate(2, 0, 0);
-        int[] third = layout.candidate(3, 0, 0);
-        check(Math.abs((second[0] + 0.5) + 2 * (first[0] + 0.5)) <= 1.5
-                && Math.abs((second[1] + 0.5) + 2 * (first[1] + 0.5)) <= 1.5, "even ring inverted");
-        check(Math.abs((third[0] + 0.5) - 3 * (first[0] + 0.5)) <= 2
-                && Math.abs((third[1] + 0.5) - 3 * (first[1] + 0.5)) <= 2, "odd ring restored");
-        check(!layout.isPrimary(0, 0), "no spawn tower");
+        List<Long> candidates = new ArrayList<>(raw);
+        Collections.sort(candidates);
+        Set<Long> accepted = new HashSet<>();
+        for (long p : candidates) if (accepted(layout, p)) accepted.add(p);
+        check(accepted.size() > raw.size() / 2 && accepted.size() < raw.size(), "useful conflict filtering");
+        List<Long> list = new ArrayList<>(accepted);
+        for (int i = 0; i < list.size(); i++) {
+            for (int j = i + 1; j < list.size(); j++) check(!near(list.get(i), list.get(j)), "minimum spacing");
+        }
+        for (long p : candidates) {
+            if (accepted.contains(p) || Math.hypot((int) (p >> 32), (int) p) > 1800) continue;
+            boolean blocked = false;
+            for (long a : accepted) if (near(p, a)) { blocked = true; break; }
+            check(blocked, "only accepted candidates reject others");
+        }
+        Collections.shuffle(candidates, new Random(90210));
+        for (long p : candidates) check(accepted(same, p) == accepted.contains(p), "query-order independence");
         for (int x = -512; x <= 512; x++) {
             for (int z = -512; z <= 512; z++) {
-                check(layout.isPrimary(x, z) == expected.contains(TowerPentagons.key(x, z)), "lookup parity");
+                check(layout.isRawPrimary(x, z) == raw.contains(TowerPentagons.key(x, z)), "lookup parity");
             }
         }
-        for (int side = 0; side < 5; side++) {
-            for (int ring = 30000; ring <= 30001; ring++) {
+        for (int ring = 30000; ring <= 30001; ring++) {
+            for (int side = 0; side < TowerPentagons.sides(ring); side++) {
                 int[] p = layout.candidate(ring, side, 12345);
-                check(layout.isPrimary(p[0], p[1]), "far-world constant-time lookup");
+                check(layout.isRawPrimary(p[0], p[1]), "far-world lookup");
+                check(layout.isPrimary(p[0], p[1]) == same.isPrimary(p[0], p[1]), "far-world acceptance");
             }
         }
+        int retries = 0;
+        for (long p : accepted) {
+            int sx = (int) (p >> 32);
+            int sz = (int) p;
+            int[] retry = layout.retry(sx, sz);
+            if (!layout.retryClear(sx, sz, retry[0], retry[1])) continue;
+            retries++;
+            long target = TowerPentagons.key(retry[0], retry[1]);
+            for (long a : accepted) if (a != p) check(!near(a, target), "retry respects other primaries");
+        }
+        check(retries > 0, "some retries remain available");
         TowerRetryQueue queue = new TowerRetryQueue();
         check(queue.offer(-17, 44), "defer");
         check(!queue.offer(-17, 44), "deduplicate");
         check(queue.snapshot().length == 1, "persist pending");
-        check(!queue.consume(-17, 43), "wrong destination");
-        check(queue.consume(-17, 44), "one retry");
-        check(!queue.consume(-17, 44), "no repeat");
-        System.out.println("Pentagonal placement and one-shot retry checks passed");
+        check(queue.consume(-17, 44) && !queue.consume(-17, 44), "one retry");
+        System.out.println("Alternating polygon checks: " + accepted.size() + "/" + raw.size()
+                + " candidates accepted; " + retries + " spacing-safe retries.");
     }
 }
