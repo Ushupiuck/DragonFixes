@@ -61,6 +61,10 @@ public class LateMixinLoader implements ILateMixinLoader {
         }
 
         if (loadedMods.contains("arsmagica2")) {
+            if (DragonFixesConfig.preventEtheriumInVillages) {
+                mixins.add("am2.EtheriumLakeVillageMixin");
+                mixins.add("am2.EtheriumPoolVillageMixin");
+            }
             if (loadedMods.contains("Waila")) {
                 mixins.add("am2.WailaRegistrationMixin");
             }

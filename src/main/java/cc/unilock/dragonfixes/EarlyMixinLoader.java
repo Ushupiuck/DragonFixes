@@ -99,6 +99,9 @@ public class EarlyMixinLoader implements IFMLLoadingPlugin, IEarlyMixinLoader {
                 "Reika/DragonAPI/Auxiliary/WorldGenInterceptionRegistry.class") != null) {
             mixins.add("world.WorldPopulationStateMixin");
         }
+        if (DragonFixesConfig.preventEtheriumInVillages) {
+            mixins.add("world.VillageStructureDataMixin");
+        }
         mixins.add("world.MapGenCarvingScopeMixin");
         mixins.add("world.VanillaCarverBiomeMixin");
         // Ordinary mod jars may not be visible during early coremod discovery.
