@@ -21,7 +21,7 @@ public final class TowerPlacementTest {
         check(clear(false, 0, 20, 0, 60), "unrelated deep structure");
         check(!clear(false, 0, 50, 0, 40), "foundation intersects structure");
         check(!clear(true, 0, 30, 0, 60), "underground structure");
-        check(!clear(true, 0, 72, 0, 60), "underground final chest height");
+        check(!clear(true, 0, 71, 0, 60), "underground final chest height");
         check(clear(true, 0, 90, 0, 60), "above underground tower");
         System.out.println("Battle Towers placement bounds and foundation checks passed");
     }
