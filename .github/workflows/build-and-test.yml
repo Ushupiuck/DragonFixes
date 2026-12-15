@@ -185,6 +185,12 @@ jobs:
           javac --release 8 -d build/preview-tests src/main/java/cc/unilock/dragonfixes/compat/battletowers/TowerLootPolicy.java tests/TowerLootPolicyTest.java
           java -cp build/preview-tests TowerLootPolicyTest
 
+      - name: Check Battle Towers structure collision bounds
+        run: |
+          mkdir -p build/preview-tests
+          javac --release 8 -d build/preview-tests src/main/java/cc/unilock/dragonfixes/compat/battletowers/TowerPlacement.java tests/TowerPlacementTest.java
+          java -cp build/preview-tests TowerPlacementTest
+
       - name: Setup the workspace
         run: ./gradlew --build-cache --info --stacktrace setupCIWorkspace
 
