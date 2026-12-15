@@ -173,6 +173,12 @@ jobs:
           javac --release 8 -d build/preview-tests src/main/java/cc/unilock/dragonfixes/compat/client/CrystalColumn.java tests/CrystalColumnTest.java
           java -cp build/preview-tests CrystalColumnTest
 
+      - name: Check NBT file compatibility and atomic replacement
+        run: |
+          mkdir -p build/preview-tests
+          javac --release 8 -d build/preview-tests src/main/java/cc/unilock/dragonfixes/compat/AtomicNbtFiles.java tests/AtomicNbtFilesTest.java
+          java -cp build/preview-tests AtomicNbtFilesTest
+
       - name: Setup the workspace
         run: ./gradlew --build-cache --info --stacktrace setupCIWorkspace
 

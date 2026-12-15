@@ -103,6 +103,7 @@ public class LateMixinLoader implements ILateMixinLoader {
             mixins.add("chromaticraft.DungeonGeneratorMixin");
             mixins.add("chromaticraft.ItemBlockCrystalGlowMixin");
             mixins.add("chromaticraft.ProgressionManagerMixin");
+            mixins.add("chromaticraft.ProgressionLoadHandlerMixin");
             mixins.add("chromaticraft.PylonFinderMixin");
             mixins.add("chromaticraft.PylonGeneratorMixin");
             mixins.add("chromaticraft.TileEntityCrystalBroadcasterMixin");
@@ -166,6 +167,7 @@ public class LateMixinLoader implements ILateMixinLoader {
         }
         if (dragonapi) {
             mixins.add("dragonapi.AbstractSearchFoundPathMixin");
+            mixins.add("dragonapi.NBTFileMixin");
             mixins.add("dragonapi.accessor.BlockSetDataInvoker");
             mixins.add("dragonapi.WorldGenInterceptionRegistryMixin");
         }
