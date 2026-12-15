@@ -9,6 +9,7 @@ public final class CrystalColumnTest {
 
     private static int flags(int[] blocks, int y) {
         return CrystalColumn.resolve(y, offset -> {
+            check(Math.abs(offset) <= 2, "queried outside render halo");
             int index = y + offset;
             if (index < 0 || index > 255) throw new AssertionError("out-of-world query");
             return index < blocks.length ? blocks[index] : 0;
@@ -46,7 +47,8 @@ public final class CrystalColumnTest {
         seamless(upright, 1, 3);
 
         int[] hanging = {0, c, c, c, s};
-        expect(hanging, 1, FLIP | JOIN_BASE);
+        // The distant end is upright by default, but still joins seamlessly.
+        expect(hanging, 1, EXTEND_TIP);
         expect(hanging, 2, FLIP | EXTEND_TIP | JOIN_BASE);
         expect(hanging, 3, FLIP | EXTEND_TIP);
         seamless(hanging, 1, 3);
@@ -58,10 +60,22 @@ public final class CrystalColumnTest {
             seamless(joined, 1, length);
             for (int y = 1; y <= length; y++) {
                 int f = flags(joined, y);
-                check(((f & FLIP) != 0) == (y > length + 1 - y), "nearest support");
+                int floor = y <= 2 ? y : Integer.MAX_VALUE;
+                int ceiling = length + 1 - y <= 2 ? length + 1 - y : Integer.MAX_VALUE;
+                check(((f & FLIP) != 0) == (ceiling < floor), "nearest visible support");
             }
         }
 
+        // Every possible section alignment of a short hanging column.
+        for (int top = 2; top < 255; top++) {
+            int[] pair = new int[256];
+            pair[top + 1] = s;
+            pair[top] = c;
+            pair[top - 1] = c;
+            expect(pair, top, FLIP | EXTEND_TIP);
+            expect(pair, top - 1, FLIP | JOIN_BASE);
+            seamless(pair, top - 1, top);
+        }
         int[] floating = {0, c, c, 0};
         expect(floating, 1, EXTEND_TIP);
         expect(floating, 2, JOIN_BASE);

@@ -12,6 +12,10 @@ public final class CrystalColumn {
     public static final int EXTEND_TIP = 2;
     public static final int JOIN_BASE = 4;
 
+    // Angelica/Celeritas copies only two blocks beyond the rendered section.
+    // Keep orientation independent of the size and location of the render slice.
+    private static final int SUPPORT_LOOKAHEAD = 2;
+
     private CrystalColumn() {}
 
     // Offsets are relative to the crystal being rendered. Only inspect its own column.
@@ -23,7 +27,7 @@ public final class CrystalColumn {
     private static int supportDistance(int y, int step, int adjacent, IntUnaryOperator blocks) {
         int distance = 1;
         int value = adjacent;
-        while ((value & CAVE_CRYSTAL) != 0) {
+        while (distance < SUPPORT_LOOKAHEAD && (value & CAVE_CRYSTAL) != 0) {
             distance++;
             value = sample(y, distance * step, blocks);
         }
@@ -36,9 +40,10 @@ public final class CrystalColumn {
         int floor = supportDistance(y, -1, below, blocks);
         int ceiling = supportDistance(y, 1, above, blocks);
 
-        // Hanging-only columns grow down; floor-only columns grow up.
-        // With both anchors, grow towards each other, preferring up on a tie.
-        // Unsupported columns retain the original upright default.
+        // Nearby ceiling anchors point down; nearby floor anchors point up.
+        // Both anchors prefer the nearer one, with upright as the tie/default.
+        // More distant anchors may be outside the render snapshot. The local
+        // join flags still guarantee a full-width shaft at every shared face.
         boolean flip = ceiling < floor;
         int tip = flip ? below : above;
         int base = flip ? above : below;
