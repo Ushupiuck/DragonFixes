@@ -16,11 +16,6 @@ public class DragonFixesConfig {
     @Config.RequiresMod(value = {"MineFactoryReloaded"}, mode = Config.RequiresMod.Mode.AND)
     public static boolean preventMfrLakesInVillages;
 
-    @Config.Comment("Optional extra protection for AM2 and MFR fluid lakes using saved village structure bounds. Enable if cross-chunk generation or retrogen bypasses normal village population protection. Disabled by default; requires the corresponding lake protection.")
-    @Config.DefaultBoolean(false)
-    @Config.RequiresMcRestart
-    public static boolean enableVillageFootprintFallback;
-
     @Config.Comment("Rejects natural Battle Tower sites whose building volume or foundations overlap protected structure blocks or non-ore tile entities.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

@@ -191,12 +191,6 @@ jobs:
           javac --release 8 -d build/preview-tests src/main/java/cc/unilock/dragonfixes/compat/battletowers/TowerPlacement.java tests/TowerPlacementTest.java
           java -cp build/preview-tests TowerPlacementTest
 
-      - name: Check village footprint collision and index updates
-        run: |
-          mkdir -p build/preview-tests
-          javac --release 8 -d build/preview-tests src/main/java/cc/unilock/dragonfixes/compat/worldgen/VillageFootprints.java tests/VillageFootprintsTest.java
-          java -cp build/preview-tests VillageFootprintsTest
-
       - name: Check vanilla village population result handling
         run: |
           mkdir -p build/preview-tests
