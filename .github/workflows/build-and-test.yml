@@ -95,6 +95,12 @@ jobs:
           javac --release 8 -d build/preview-tests src/main/java/cc/unilock/dragonfixes/compat/StoredBiomeIds.java tests/StoredBiomeIdsTest.java
           java -cp build/preview-tests StoredBiomeIdsTest
 
+      - name: Check stored biome snapshot caching
+        run: |
+          mkdir -p build/preview-tests
+          javac --release 8 -d build/preview-tests src/main/java/cc/unilock/dragonfixes/compat/StoredBiomeIds.java src/main/java/cc/unilock/dragonfixes/compat/StoredBiomeCache.java tests/StoredBiomeCacheTest.java
+          java -cp build/preview-tests cc.unilock.dragonfixes.compat.StoredBiomeCacheTest
+
       - name: Check cliff search bounds and memoization
         run: |
           mkdir -p build/preview-tests

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import cc.unilock.dragonfixes.compat.StoredBiomeCache;
 import cc.unilock.dragonfixes.compat.StoredBiomeLookup;
 import cpw.mods.fml.common.Loader;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
@@ -27,6 +28,7 @@ public abstract class AnvilChunkLoaderBiomeMixin implements StoredBiomeLookup.Ac
     @Unique private final Map<ChunkCoordIntPair, PendingChunkAccessor> dragonfixes$inFlight = new HashMap<>();
     @Unique private final ThreadLocal<PendingChunkAccessor> dragonfixes$writing = new ThreadLocal<>();
     @Unique private long dragonfixes$revision;
+    @Unique private final StoredBiomeCache dragonfixes$biomeCache = new StoredBiomeCache();
 
     // Observe the entry before the removal, under the existing queue lock.
     // Hodgepodge's LoadDuringSave redirects the removal itself. Injecting
@@ -60,6 +62,11 @@ public abstract class AnvilChunkLoaderBiomeMixin implements StoredBiomeLookup.Ac
                 }
             }
         }
+    }
+
+    @Override
+    public StoredBiomeCache dragonfixes$storedBiomeCache() {
+        return dragonfixes$biomeCache;
     }
 
     @Override

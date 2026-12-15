@@ -38,6 +38,24 @@ public class WorldgenChangeBufferTest {
         a.finish(map -> check(map.size() == 1 && map.get(1) == 99, "next batch"));
         check(retained.get(0).get(1) == 11 && !a.isRecording(), "retained snapshot");
 
+        WorldgenChangeBuffer<String, Integer> singleton = new WorldgenChangeBuffer<>();
+        String first = new String("same");
+        String second = new String("same");
+        singleton.begin();
+        singleton.put(first, 1);
+        singleton.put(second, 2);
+        singleton.finish(map -> check(map.keySet().iterator().next() == first && map.get(first) == 2,
+                "singleton key identity and overwrite"));
+        singleton.begin();
+        singleton.put(null, null);
+        singleton.finish(map -> check(map.containsKey(null) && map.get(null) == null, "null singleton"));
+        singleton.begin();
+        singleton.put(first, 1);
+        singleton.put(second, 2);
+        singleton.put("different", 3);
+        singleton.finish(map -> check(map.size() == 2 && map.get(first) == 2 && map.get("different") == 3,
+                "singleton promotion"));
+
         WorldgenChangeBuffer<Integer, Integer> order = new WorldgenChangeBuffer<>();
         HashMap<Integer, Integer> original = new HashMap<>();
         Random random = new Random(42);
