@@ -4,11 +4,17 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 
 @Config(modid = "dragonfixes")
 public class DragonFixesConfig {
-    @Config.Comment("Prevents AM2 Etherium lakes and pools from overlapping planned village footprints, with a two-block clearance.")
+    @Config.Comment("Prevents AM2 Etherium lakes and pools in village population areas and overlapping known village footprints, with a two-block clearance.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
     @Config.RequiresMod(value = {"arsmagica2"}, mode = Config.RequiresMod.Mode.AND)
     public static boolean preventEtheriumInVillages;
+
+    @Config.Comment("Prevents MFR sewage, sludge and mushroom soup lakes in village population areas and overlapping known village footprints.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    @Config.RequiresMod(value = {"MineFactoryReloaded"}, mode = Config.RequiresMod.Mode.AND)
+    public static boolean preventMfrLakesInVillages;
 
     @Config.Comment("Rejects natural Battle Tower sites whose building volume or foundations overlap protected structure blocks or non-ore tile entities.")
     @Config.DefaultBoolean(true)

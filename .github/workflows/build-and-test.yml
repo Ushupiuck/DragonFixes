@@ -197,6 +197,12 @@ jobs:
           javac --release 8 -d build/preview-tests src/main/java/cc/unilock/dragonfixes/compat/worldgen/VillageFootprints.java tests/VillageFootprintsTest.java
           java -cp build/preview-tests VillageFootprintsTest
 
+      - name: Check vanilla village population result handling
+        run: |
+          mkdir -p build/preview-tests
+          javac --release 8 -d build/preview-tests src/main/java/cc/unilock/dragonfixes/compat/worldgen/VillagePopulation.java tests/VillagePopulationTest.java
+          java -cp build/preview-tests VillagePopulationTest
+
       - name: Setup the workspace
         run: ./gradlew --build-cache --info --stacktrace setupCIWorkspace
 

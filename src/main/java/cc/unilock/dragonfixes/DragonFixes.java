@@ -49,6 +49,9 @@ public class DragonFixes {
     @EventHandler
     public void postInit(FMLPostInitializationEvent event) {
         SubmergeableLiquidLoggedCompat.register();
+        if (DragonFixesConfig.preventEtheriumInVillages || DragonFixesConfig.preventMfrLakesInVillages) {
+            cc.unilock.dragonfixes.compat.worldgen.VillagePopulationEvents.register();
+        }
     }
 
     @EventHandler

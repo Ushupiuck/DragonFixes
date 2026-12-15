@@ -60,6 +60,9 @@ public class LateMixinLoader implements ILateMixinLoader {
             mixins.add("chromaticraft.BloodMagicAcceleratorMixin");
         }
 
+        if (loadedMods.contains("MineFactoryReloaded") && DragonFixesConfig.preventMfrLakesInVillages) {
+            mixins.add("mfr.LakeVillageMixin");
+        }
         if (loadedMods.contains("arsmagica2")) {
             if (DragonFixesConfig.preventEtheriumInVillages) {
                 mixins.add("am2.EtheriumLakeVillageMixin");
