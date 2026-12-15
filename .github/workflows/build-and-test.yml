@@ -179,6 +179,12 @@ jobs:
           javac --release 8 -d build/preview-tests src/main/java/cc/unilock/dragonfixes/compat/AtomicNbtFiles.java tests/AtomicNbtFilesTest.java
           java -cp build/preview-tests AtomicNbtFilesTest
 
+      - name: Check Battle Towers loot tiers and weighted rolls
+        run: |
+          mkdir -p build/preview-tests
+          javac --release 8 -d build/preview-tests src/main/java/cc/unilock/dragonfixes/compat/battletowers/TowerLootPolicy.java tests/TowerLootPolicyTest.java
+          java -cp build/preview-tests TowerLootPolicyTest
+
       - name: Setup the workspace
         run: ./gradlew --build-cache --info --stacktrace setupCIWorkspace
 

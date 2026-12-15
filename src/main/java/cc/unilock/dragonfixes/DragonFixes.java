@@ -19,6 +19,7 @@ import cc.unilock.dragonfixes.compat.MfrBiofuelCompat;
 import cc.unilock.dragonfixes.compat.MfrSugarCharcoalCompat;
 import cc.unilock.dragonfixes.compat.MfrHardwareCompat;
 import cc.unilock.dragonfixes.compat.PersimmonCompat;
+import cc.unilock.dragonfixes.compat.battletowers.TowerLootCompat;
 import cc.unilock.dragonfixes.compat.AE2CSVExportBridge;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -65,6 +66,7 @@ public class DragonFixes {
         MfrSugarCharcoalCompat.apply();
         MfrHardwareCompat.apply();
         PersimmonCompat.apply();
+        TowerLootCompat.initialize();
         AE2CSVExportBridge.startDeferred();
     }
 }

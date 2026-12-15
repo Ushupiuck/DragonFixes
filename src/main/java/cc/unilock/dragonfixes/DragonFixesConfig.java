@@ -4,6 +4,12 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 
 @Config(modid = "dragonfixes")
 public class DragonFixesConfig {
+    @Config.Comment("Fixes Battle Towers chest overwrites and quantity ranges, and adds tiered loot from GTNH's installed Roguelike Dungeons loot_all settings if present.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    @Config.RequiresMod(value = {"AS_BattleTowers"}, mode = Config.RequiresMod.Mode.AND)
+    public static boolean fixBattleTowerLoot;
+
     @Config.Comment("Allows one Biomes O' Plenty persimmon to be crafted into one HarvestCraft persimmon for existing sapling recipes. Requires both mods.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
