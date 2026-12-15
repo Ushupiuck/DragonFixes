@@ -16,6 +16,11 @@ public class DragonFixesConfig {
     @Config.RequiresMod(value = {"MineFactoryReloaded"}, mode = Config.RequiresMod.Mode.AND)
     public static boolean preventMfrLakesInVillages;
 
+    @Config.Comment("Rejects vanilla, AM2 and MFR lakes or pools before they carve through protected structure blocks or non-ore tile entities. Independent of village exclusion.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean protectLakesFromStructures;
+
     @Config.Comment("Rejects natural Battle Tower sites whose building volume or foundations overlap protected structure blocks or non-ore tile entities.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

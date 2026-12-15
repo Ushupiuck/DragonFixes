@@ -203,6 +203,12 @@ jobs:
           javac --release 8 -d build/preview-tests src/main/java/cc/unilock/dragonfixes/compat/battletowers/TowerPentagons.java src/main/java/cc/unilock/dragonfixes/compat/battletowers/TowerRetryQueue.java tests/TowerPentagonsTest.java
           java -cp build/preview-tests TowerPentagonsTest
 
+      - name: Check lake excavation and lava shell protection
+        run: |
+          mkdir -p build/preview-tests
+          javac --release 8 -d build/preview-tests src/main/java/cc/unilock/dragonfixes/compat/worldgen/LakeExcavation.java tests/LakeExcavationTest.java
+          java -cp build/preview-tests LakeExcavationTest
+
       - name: Setup the workspace
         run: ./gradlew --build-cache --info --stacktrace setupCIWorkspace
 
