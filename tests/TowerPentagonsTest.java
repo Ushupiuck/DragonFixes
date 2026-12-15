@@ -80,6 +80,35 @@ public final class TowerPentagonsTest {
             for (long a : accepted) if (a != p) check(!near(a, target), "retry respects other primaries");
         }
         check(retries > 0, "some retries remain available");
+        int skipped = 0;
+        int kept = 0;
+        for (long p : accepted) {
+            int sx = (int) (p >> 32);
+            int sz = (int) p;
+            check(!layout.skipPlacement(sx, sz, 0), "zero percent never skips");
+            check(layout.skipPlacement(sx, sz, 100), "100 percent always skips");
+            boolean skip = layout.skipPlacement(sx, sz, 30);
+            check(skip == same.skipPlacement(sx, sz, 30), "skip repeatability");
+            check(layout.isPrimary(sx, sz), "final skip does not change candidate spacing");
+            if (skip) skipped++;
+            else kept++;
+        }
+        check(skipped > accepted.size() * 0.27 && skipped < accepted.size() * 0.33, "30 percent skip rate");
+        check(kept > 0, "valid towers still spawn");
+        // A completely empty inner ring is possible, with no minimum quota.
+        boolean emptyFirstRing = false;
+        for (long seed = 0; seed < 4096 && !emptyFirstRing; seed++) {
+            TowerPentagons sample = new TowerPentagons(seed, 0);
+            emptyFirstRing = true;
+            for (int side = 0; side < 5; side++) {
+                int[] p = sample.candidate(1, side, 0);
+                if (!sample.skipPlacement(p[0], p[1], 30)) {
+                    emptyFirstRing = false;
+                    break;
+                }
+            }
+        }
+        check(emptyFirstRing, "no guaranteed first-ring tower");
         TowerRetryQueue queue = new TowerRetryQueue();
         check(queue.offer(-17, 44), "defer");
         check(!queue.offer(-17, 44), "deduplicate");

@@ -45,6 +45,11 @@ public final class TowerPentagonWorld extends WorldSavedData {
         return retry || pattern(world).isPrimary(chunkX, chunkZ);
     }
 
+    public static boolean skipPlacement(World world, int x, int z) {
+        return DragonFixesConfig.enablePentagonalBattleTowers && !world.isRemote
+                && pattern(world).skipPlacement(x >> 4, z >> 4, DragonFixesConfig.battleTowerSkipChance);
+    }
+
     public static void collision(World world, int x, int z) {
         if (!DragonFixesConfig.enablePentagonalBattleTowers || world.isRemote) return;
         int cx = x >> 4;
@@ -70,6 +75,7 @@ public final class TowerPentagonWorld extends WorldSavedData {
     @Override
     public void readFromNBT(NBTTagCompound nbt) {
         retries.clear();
+        if (nbt.getInteger("LayoutVersion") != 2) return;
         NBTTagList list = nbt.getTagList("Pending", 10);
         for (int i = 0; i < list.tagCount(); i++) {
             NBTTagCompound entry = list.getCompoundTagAt(i);
@@ -86,6 +92,7 @@ public final class TowerPentagonWorld extends WorldSavedData {
             entry.setInteger("Z", (int) key);
             list.appendTag(entry);
         }
+        nbt.setInteger("LayoutVersion", 2);
         nbt.setTag("Pending", list);
     }
 }

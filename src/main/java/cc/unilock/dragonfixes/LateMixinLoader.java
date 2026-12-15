@@ -175,7 +175,8 @@ public class LateMixinLoader implements ILateMixinLoader {
         if (loadedMods.contains("BattleTowers") && DragonFixesConfig.enablePentagonalBattleTowers) {
             mixins.add("battletowers.PentagonalWorldGenMixin");
         }
-        if (loadedMods.contains("BattleTowers") && DragonFixesConfig.protectBattleTowerStructures) {
+        if (loadedMods.contains("BattleTowers")
+                && (DragonFixesConfig.protectBattleTowerStructures || DragonFixesConfig.enablePentagonalBattleTowers)) {
             mixins.add("battletowers.WorldGenHandlerPlacementMixin");
         }
         if (loadedMods.contains("BattleTowers") && DragonFixesConfig.fixBattleTowerLoot) {

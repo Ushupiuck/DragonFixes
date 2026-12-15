@@ -12,6 +12,8 @@ public final class TowerPentagons {
     public static final int RADIUS_STEP = 816;
     public static final int RETRY_CHUNKS = 10;
     public static final int MIN_SEPARATION = 600;
+    public static final int POSITION_JITTER = 320;
+    private static final double ROUNDING_REACH = Math.sqrt(128) + 1;
     private static final int LIMIT = 30000000;
     private static final int CELL = (MIN_SEPARATION + 15) / 16;
     private static final int CACHE_LIMIT = 2048;
@@ -117,13 +119,21 @@ public final class TowerPentagons {
         return true;
     }
 
+    // A separate random stream, evaluated only at the final placement gate.
+    // Never reroll a skipped site on another visit or consume the world's RNG.
+    public boolean skipPlacement(int cx, int cz, int percent) {
+        if (percent <= 0) return false;
+        if (percent >= 100) return true;
+        return unit(mix(seed ^ key(cx, cz) ^ 0x534b4950544f5745L)) < percent / 100.0;
+    }
+
     public int[] retry(int cx, int cz) {
         double angle = unit(mix(seed ^ key(cx, cz) ^ 0x52455452594c4f4eL)) * 2 * Math.PI;
         return new int[] {cx + (int) Math.round(RETRY_CHUNKS * Math.cos(angle)),
                 cz + (int) Math.round(RETRY_CHUNKS * Math.sin(angle))};
     }
 
-    private static final class Shape {
+    private final class Shape {
         final int sides;
         final double apothem;
         final double[] vx;
@@ -155,8 +165,16 @@ public final class TowerPentagons {
             int next = (side + 1) % sides;
             double radius = ring * (double) RADIUS_STEP;
             double fraction = (double) slot / slotsPerSide(ring);
-            return key(chunk(radius * (vx[side] + (vx[next] - vx[side]) * fraction)),
-                    chunk(radius * (vz[side] + (vz[next] - vz[side]) * fraction)));
+            // Independent, seeded displacement uniformly distributed over a disk.
+            // Identify the slot before rounding, so neighboring chunk queries agree.
+            long id = mix(seed ^ ((long) ring << 32) ^ ((long) side << 24) ^ slot
+                    ^ 0x4a4954544552534cL);
+            double angle = unit(id) * 2 * Math.PI;
+            double distance = POSITION_JITTER * Math.sqrt(unit(mix(id ^ 0x5241444955534c4fL)));
+            return key(chunk(radius * (vx[side] + (vx[next] - vx[side]) * fraction)
+                            + distance * Math.cos(angle)),
+                    chunk(radius * (vz[side] + (vz[next] - vz[side]) * fraction)
+                            + distance * Math.sin(angle)));
         }
 
         double projectedSlot(int ring, int side, double x, double z) {
@@ -170,12 +188,20 @@ public final class TowerPentagons {
 
         boolean matches(int cx, int cz, double x, double z, int parity) {
             double g = gauge(x, z);
-            int ring = (int) Math.round(g / RADIUS_STEP);
-            if (ring < 1 || (ring & 1) != parity || Math.abs(g - ring * (double) RADIUS_STEP) > 16) return false;
-            for (int side = 0; side < sides; side++) {
-                int slot = (int) Math.round(projectedSlot(ring, side, x, z));
-                for (int i = Math.max(0, slot - 1); i <= Math.min(slotsPerSide(ring) - 1, slot + 1); i++) {
-                    if (candidate(ring, side, i) == key(cx, cz)) return true;
+            double reach = POSITION_JITTER + ROUNDING_REACH;
+            double band = reach / apothem;
+            int low = Math.max(1, (int) Math.ceil((g - band) / RADIUS_STEP));
+            int high = (int) Math.floor((g + band) / RADIUS_STEP);
+            for (int ring = low; ring <= high; ring++) {
+                if ((ring & 1) != parity) continue;
+                int slots = slotsPerSide(ring);
+                double step = 2 * Math.sin(Math.PI / sides) * ring * RADIUS_STEP / slots;
+                int half = (int) Math.ceil(reach / step) + 1;
+                for (int side = 0; side < sides; side++) {
+                    int slot = (int) Math.round(projectedSlot(ring, side, x, z));
+                    for (int i = Math.max(0, slot - half); i <= Math.min(slots - 1, slot + half); i++) {
+                        if (candidate(ring, side, i) == key(cx, cz)) return true;
+                    }
                 }
             }
             return false;
@@ -186,7 +212,7 @@ public final class TowerPentagons {
             int minZ = cz * CELL;
             double x = 16.0 * minX + 8.0 * CELL;
             double z = 16.0 * minZ + 8.0 * CELL;
-            double reach = Math.sqrt(2) * 8 * CELL + 16;
+            double reach = Math.sqrt(2) * 8 * CELL + POSITION_JITTER + ROUNDING_REACH;
             double g = gauge(x, z);
             double band = reach / apothem;
             int low = Math.max(1, (int) Math.ceil((g - band) / RADIUS_STEP));
