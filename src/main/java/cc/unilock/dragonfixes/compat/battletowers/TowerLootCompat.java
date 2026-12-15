@@ -37,7 +37,7 @@ public final class TowerLootCompat {
     private TowerLootCompat() {}
 
     public static void initialize() {
-        if (!DragonFixesConfig.fixBattleTowerLoot || !Loader.isModLoaded("AS_BattleTowers")
+        if (!DragonFixesConfig.fixBattleTowerLoot || !Loader.isModLoaded("BattleTowers")
                 || !Loader.isModLoaded("Roguelike")) return;
         File directory = new File(Loader.instance().getConfigDir(), "roguelike_dungeons/settings");
         List<List<Pool>> loaded = new ArrayList<>();

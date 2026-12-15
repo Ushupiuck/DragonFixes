@@ -19,13 +19,13 @@ public class DragonFixesConfig {
     @Config.Comment("Rejects natural Battle Tower sites whose building volume or foundations overlap protected structure blocks or non-ore tile entities.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
-    @Config.RequiresMod(value = {"AS_BattleTowers"}, mode = Config.RequiresMod.Mode.AND)
+    @Config.RequiresMod(value = {"BattleTowers"}, mode = Config.RequiresMod.Mode.AND)
     public static boolean protectBattleTowerStructures;
 
     @Config.Comment("Fixes Battle Towers chest overwrites and quantity ranges, and adds tiered loot from GTNH's installed Roguelike Dungeons loot_all settings if present.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
-    @Config.RequiresMod(value = {"AS_BattleTowers"}, mode = Config.RequiresMod.Mode.AND)
+    @Config.RequiresMod(value = {"BattleTowers"}, mode = Config.RequiresMod.Mode.AND)
     public static boolean fixBattleTowerLoot;
 
     @Config.Comment("Allows one Biomes O' Plenty persimmon to be crafted into one HarvestCraft persimmon for existing sapling recipes. Requires both mods.")
