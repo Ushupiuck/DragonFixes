@@ -52,7 +52,7 @@ dependencies {
     compileOnly("github.release:ClimateControl:0.10.0-GTNH:dev") { transitive = false }
     compileOnly("github.release:naturescompass:1.6.1-GTNH:dev") { transitive = false }
     compileOnly("com.github.GTNewHorizons:CodeChickenCore:1.5.2:dev") { transitive = false }
-    compileOnly("com.github.GTNewHorizons:NotEnoughItems:2.9.29-GTNH:dev") { transitive = false }
+    compileOnly("com.github.GTNewHorizons:NotEnoughItems:2.9.31-GTNH:dev") { transitive = false }
     compileOnly("com.github.GTNewHorizons:waila:1.20.4:dev") { transitive = false }
 
     devOnlyNonPublishable(rfg.deobf("curse.maven:thaumcraft-223628:2227552"))
