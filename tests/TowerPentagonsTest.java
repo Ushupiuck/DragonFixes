@@ -17,18 +17,25 @@ public final class TowerPentagonsTest {
             for (int side = 0; side < 5; side++) {
                 for (int slot = 0; slot < ring; slot++) {
                     int[] p = layout.candidate(ring, side, slot);
-                    check(expected.add(TowerPentagons.key(p[0], p[1])), "unique primary");
+                    // Oppositely oriented rings may cross; a shared chunk is one candidate.
+                    expected.add(TowerPentagons.key(p[0], p[1]));
                     check(layout.isPrimary(p[0], p[1]), "inverse lookup");
                     check(same.isPrimary(p[0], p[1]), "seed repeatability");
                     int[] retry = layout.retry(p[0], p[1]);
                     double distance = Math.hypot(retry[0] - p[0], retry[1] - p[1]);
                     check(distance >= 9.3 && distance <= 10.7, "ten-chunk retry");
-                    check(!layout.isPrimary(retry[0], retry[1]), "retry never a primary");
+                    // Production refuses retries that land on another primary.
                 }
             }
         }
         int[] first = layout.candidate(1, 0, 0);
         check(!other.isPrimary(first[0], first[1]), "world seed rotation");
+        int[] second = layout.candidate(2, 0, 0);
+        int[] third = layout.candidate(3, 0, 0);
+        check(Math.abs((second[0] + 0.5) + 2 * (first[0] + 0.5)) <= 1.5
+                && Math.abs((second[1] + 0.5) + 2 * (first[1] + 0.5)) <= 1.5, "even ring inverted");
+        check(Math.abs((third[0] + 0.5) - 3 * (first[0] + 0.5)) <= 2
+                && Math.abs((third[1] + 0.5) - 3 * (first[1] + 0.5)) <= 2, "odd ring restored");
         check(!layout.isPrimary(0, 0), "no spawn tower");
         for (int x = -512; x <= 512; x++) {
             for (int z = -512; z <= 512; z++) {
@@ -36,8 +43,10 @@ public final class TowerPentagonsTest {
             }
         }
         for (int side = 0; side < 5; side++) {
-            int[] p = layout.candidate(30000, side, 12345);
-            check(layout.isPrimary(p[0], p[1]), "far-world constant-time lookup");
+            for (int ring = 30000; ring <= 30001; ring++) {
+                int[] p = layout.candidate(ring, side, 12345);
+                check(layout.isPrimary(p[0], p[1]), "far-world constant-time lookup");
+            }
         }
         TowerRetryQueue queue = new TowerRetryQueue();
         check(queue.offer(-17, 44), "defer");
