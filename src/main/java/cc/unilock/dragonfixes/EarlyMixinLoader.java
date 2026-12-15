@@ -99,7 +99,8 @@ public class EarlyMixinLoader implements IFMLLoadingPlugin, IEarlyMixinLoader {
                 "Reika/DragonAPI/Auxiliary/WorldGenInterceptionRegistry.class") != null) {
             mixins.add("world.WorldPopulationStateMixin");
         }
-        if (DragonFixesConfig.preventEtheriumInVillages || DragonFixesConfig.preventMfrLakesInVillages) {
+        if (DragonFixesConfig.enableVillageFootprintFallback
+                && (DragonFixesConfig.preventEtheriumInVillages || DragonFixesConfig.preventMfrLakesInVillages)) {
             mixins.add("world.VillageStructureDataMixin");
         }
         mixins.add("world.MapGenCarvingScopeMixin");
