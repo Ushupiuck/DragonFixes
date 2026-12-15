@@ -4,6 +4,12 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 
 @Config(modid = "dragonfixes")
 public class DragonFixesConfig {
+    @Config.Comment("Allows one Biomes O' Plenty persimmon to be crafted into one HarvestCraft persimmon for existing sapling recipes. Requires both mods.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    @Config.RequiresMod(value = {"BiomesOPlenty", "harvestcraft"}, mode = Config.RequiresMod.Mode.AND)
+    public static boolean fixPersimmonConversion;
+
     @Config.Comment("Uses LV components for MFR conveyors and the potato cannon, an MV circuit for PRC housing, tiered logic expansion card recipes, and retires the plain machine block and plastic tank when no remaining crafting recipes require them. Requires MFR and GregTech.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
