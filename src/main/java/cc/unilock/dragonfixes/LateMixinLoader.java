@@ -44,10 +44,12 @@ public class LateMixinLoader implements ILateMixinLoader {
                 mixins.add("chromaticraft.client.ChromaShadersMixin");
                 mixins.add("chromaticraft.client.ShaderProgramArtefactGlowMixin");
                 mixins.add("chromaticraft.client.ChromaDimensionManagerMixin");
-                mixins.add("chromaticraft.client.CrystalFurnaceHandlerMixin");
                 mixins.add("chromaticraft.client.CrystalGlowRendererMixin");
-                mixins.add("chromaticraft.client.EnchantDecompHandlerMixin");
-                mixins.add("chromaticraft.client.FabricatorHandlerMixin");
+                if (loadedMods.contains("NotEnoughItems")) {
+                    mixins.add("chromaticraft.client.CrystalFurnaceHandlerMixin");
+                    mixins.add("chromaticraft.client.EnchantDecompHandlerMixin");
+                    mixins.add("chromaticraft.client.FabricatorHandlerMixin");
+                }
                 mixins.add("chromaticraft.client.BlockLightedLeafMixin");
                 mixins.add("chromaticraft.client.WarpPointDataMixin");
             }

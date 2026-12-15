@@ -8,6 +8,11 @@ import com.gtnewhorizon.gtnhlib.config.Config;
  */
 @Config(modid = "dragonfixes", category = "visual")
 public class DragonFixesVisualConfig {
+    @Config.Comment("Reuse per-worker vertex buffers when building ChromatiCraft Crystal Glow meshes. Disable to restore DragonAPI's vertex list on the next chunk rebuild.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMod("ChromatiCraft")
+    public static boolean batchCrystalGlowVertices;
+
     @Config.Comment("ChromatiCraft Unknown Artefact zone outline shader strength: 0 = off, 0.25 = subtle, 1 = original. Client-side visual effect only. Takes effect immediately.")
     @Config.DefaultFloat(0.25F)
     @Config.RangeFloat(min = 0.0F, max = 1.0F)

@@ -1,12 +1,48 @@
 package cc.unilock.dragonfixes.compat;
 
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
 public final class StoredBiomeCacheTest {
 
     private static void check(boolean condition, String message) {
         if (!condition) throw new AssertionError(message);
     }
 
-    public static void main(String[] args) {
+    private static void concurrentSaves() throws Exception {
+        StoredBiomeCache cache = new StoredBiomeCache();
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService workers = Executors.newFixedThreadPool(4);
+        try {
+            Future<?>[] results = new Future<?>[4];
+            for (int i = 0; i < results.length; i++) {
+                final int offset = i;
+                results[i] = workers.submit(() -> {
+                    start.await();
+                    for (int save = 1 + offset; save <= 4000; save += 4) {
+                        char[] snapshot = new char[256];
+                        snapshot[0] = (char) save;
+                        cache.put(save, -20, 15, snapshot);
+                        char[] observed = cache.get(save, -20, 15);
+                        check(observed == null || observed[0] == save, "crossed save revisions");
+                        cache.put(save - 1, -20, 15, new char[256]);
+                    }
+                    return null;
+                });
+            }
+            start.countDown();
+            for (Future<?> result : results) result.get(10, TimeUnit.SECONDS);
+            check(cache.get(4000, -20, 15)[0] == 4000, "late writer discarded newest snapshot");
+        } finally {
+            workers.shutdownNow();
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        concurrentSaves();
         byte[] extended = new byte[512];
         byte[] legacy = new byte[512];
         byte[] vanilla = new byte[256];
