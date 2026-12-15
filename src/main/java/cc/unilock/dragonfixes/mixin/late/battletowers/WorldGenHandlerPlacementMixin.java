@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import cc.unilock.dragonfixes.DragonFixes;
 import cc.unilock.dragonfixes.compat.battletowers.TowerStructureProtection;
+import cc.unilock.dragonfixes.compat.battletowers.TowerPentagonWorld;
 
 @Pseudo
 @Mixin(targets = "atomicstryker.battletowers.common.WorldGenHandler", remap = false)
@@ -35,6 +36,7 @@ public abstract class WorldGenHandlerPlacementMixin {
             return;
         }
         if (!TowerStructureProtection.isClear(world, x, y, z, underground)) {
+            TowerPentagonWorld.collision(world, x, z);
             DragonFixes.LOGGER.info("Battle Towers placement: rejected occupied site at {}, {}, {} in dimension {}.",
                     x, y, z, world.provider.dimensionId);
             cir.setReturnValue(false);

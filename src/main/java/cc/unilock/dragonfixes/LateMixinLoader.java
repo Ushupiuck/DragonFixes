@@ -172,6 +172,9 @@ public class LateMixinLoader implements ILateMixinLoader {
             mixins.add("climatecontrol.GenLayerShoreMixin");
             mixins.add("climatecontrol.GenLayerLowlandRiverMixMixin");
         }
+        if (loadedMods.contains("BattleTowers") && DragonFixesConfig.enablePentagonalBattleTowers) {
+            mixins.add("battletowers.PentagonalWorldGenMixin");
+        }
         if (loadedMods.contains("BattleTowers") && DragonFixesConfig.protectBattleTowerStructures) {
             mixins.add("battletowers.WorldGenHandlerPlacementMixin");
         }

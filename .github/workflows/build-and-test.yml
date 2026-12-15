@@ -197,6 +197,12 @@ jobs:
           javac --release 8 -d build/preview-tests src/main/java/cc/unilock/dragonfixes/compat/worldgen/VillagePopulation.java tests/VillagePopulationTest.java
           java -cp build/preview-tests VillagePopulationTest
 
+      - name: Check pentagonal Battle Towers layout and retry queue
+        run: |
+          mkdir -p build/preview-tests
+          javac --release 8 -d build/preview-tests src/main/java/cc/unilock/dragonfixes/compat/battletowers/TowerPentagons.java src/main/java/cc/unilock/dragonfixes/compat/battletowers/TowerRetryQueue.java tests/TowerPentagonsTest.java
+          java -cp build/preview-tests TowerPentagonsTest
+
       - name: Setup the workspace
         run: ./gradlew --build-cache --info --stacktrace setupCIWorkspace
 

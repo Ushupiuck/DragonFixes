@@ -22,6 +22,12 @@ public class DragonFixesConfig {
     @Config.RequiresMod(value = {"BattleTowers"}, mode = Config.RequiresMod.Mode.AND)
     public static boolean protectBattleTowerStructures;
 
+    @Config.Comment("Replaces per-chunk Battle Tower attempts with seed-rotated expanding pentagons, spaced 816 blocks in radius. With structure protection enabled, a collision schedules one retry about ten chunks away, without forcing chunk generation.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    @Config.RequiresMod(value = {"BattleTowers"}, mode = Config.RequiresMod.Mode.AND)
+    public static boolean enablePentagonalBattleTowers;
+
     @Config.Comment("Fixes Battle Towers chest overwrites and quantity ranges, and adds tiered loot from GTNH's installed Roguelike Dungeons loot_all settings if present.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
