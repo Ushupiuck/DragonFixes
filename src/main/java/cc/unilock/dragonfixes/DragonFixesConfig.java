@@ -46,6 +46,12 @@ public class DragonFixesConfig {
     @Config.RequiresMod(value = {"BattleTowers"}, mode = Config.RequiresMod.Mode.AND)
     public static boolean fixBattleTowerLoot;
 
+    @Config.Comment("Restore Battle Towers demolition sounds, particles, tick timing and actual tower bounds.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    @Config.RequiresMod(value = {"BattleTowers"}, mode = Config.RequiresMod.Mode.AND)
+    public static boolean fixBattleTowerDemolition;
+
     @Config.Comment("Allows one Biomes O' Plenty persimmon to be crafted into one HarvestCraft persimmon for existing sapling recipes. Requires both mods.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

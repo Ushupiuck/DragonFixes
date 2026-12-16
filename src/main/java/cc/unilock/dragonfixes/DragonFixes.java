@@ -70,6 +70,7 @@ public class DragonFixes {
         MfrHardwareCompat.apply();
         PersimmonCompat.apply();
         TowerLootCompat.initialize();
+        cc.unilock.dragonfixes.compat.battletowers.TowerCollapseWorld.register();
         AE2CSVExportBridge.startDeferred();
     }
 }

@@ -183,6 +183,11 @@ public class LateMixinLoader implements ILateMixinLoader {
             mixins.add("battletowers.WorldGenTowerMixin");
             mixins.add("battletowers.TowerStageItemManagerMixin");
         }
+        if (loadedMods.contains("BattleTowers") && DragonFixesConfig.fixBattleTowerDemolition) {
+            mixins.add("battletowers.TowerCollapseGenerationMixin");
+            mixins.add("battletowers.TowerCollapseGolemMixin");
+            mixins.add("battletowers.TowerDestroyerSoundMixin");
+        }
         if (dragonapi) {
             mixins.add("dragonapi.AbstractSearchFoundPathMixin");
             mixins.add("dragonapi.NBTFileMixin");
