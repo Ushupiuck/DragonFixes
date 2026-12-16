@@ -19,7 +19,9 @@ public final class TowerLootPolicy {
     }
 
     public static int rollsPerHalf(int stage) {
-        return stage == 10 ? 3 : 2;
+        int clampedStage = Math.max(1, Math.min(10, stage));
+        // Additional Roguelike rolls per physical chest, not a replacement for native tower loot.
+        return clampedStage == 10 ? 9 : 3 + tier(clampedStage);
     }
 
     // The original manager consumes an entry even when its probability roll fails.

@@ -17,7 +17,15 @@ public final class TowerLootPolicyTest {
                     "descending tier " + floor);
         }
         check(TowerLootPolicy.stage(4, false, true) == 10, "short tower boss");
-        check(TowerLootPolicy.rollsPerHalf(10) == 3 && TowerLootPolicy.rollsPerHalf(9) == 2, "roll budget");
+        int[] expectedRolls = {3, 3, 4, 4, 5, 5, 6, 6, 7, 9};
+        for (int stage = 1; stage <= 10; stage++) {
+            check(TowerLootPolicy.rollsPerHalf(stage) == expectedRolls[stage - 1], "roll budget stage " + stage);
+            int undergroundStage = TowerLootPolicy.stage(11 - stage, true, false);
+            check(TowerLootPolicy.rollsPerHalf(undergroundStage) == expectedRolls[stage - 1],
+                    "underground roll budget stage " + stage);
+        }
+        check(TowerLootPolicy.rollsPerHalf(TowerLootPolicy.stage(4, false, true)) == 9, "short tower boss budget");
+        check(TowerLootPolicy.rollsPerHalf(0) == 3 && TowerLootPolicy.rollsPerHalf(11) == 9, "clamped roll budget");
         check(TowerLootPolicy.range(5, 5) == 1 && TowerLootPolicy.range(3, 5) == 3, "inclusive amounts");
         check(TowerLootPolicy.range(3, 0) == 1, "invalid upper bound");
         // Each half gets a fresh traversal; skipped entries still advance the cursor.
