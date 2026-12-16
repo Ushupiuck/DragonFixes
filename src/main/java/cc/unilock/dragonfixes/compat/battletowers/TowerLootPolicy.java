@@ -2,6 +2,7 @@ package cc.unilock.dragonfixes.compat.battletowers;
 
 import java.util.List;
 import java.util.Random;
+import java.util.function.IntPredicate;
 import java.util.function.ToIntFunction;
 
 public final class TowerLootPolicy {
@@ -19,6 +20,20 @@ public final class TowerLootPolicy {
 
     public static int rollsPerHalf(int stage) {
         return stage == 10 ? 3 : 2;
+    }
+
+    // The original manager consumes an entry even when its probability roll fails.
+    // Reset only at the beginning of each physical chest's attempt loop.
+    public static int cursorForAttempt(int cursor, int attempt) {
+        return attempt == 0 ? 0 : cursor;
+    }
+
+    public static int firstEmptySlot(int size, int start, IntPredicate empty) {
+        for (int i = 0; i < size; i++) {
+            int slot = (start + i) % size;
+            if (empty.test(slot)) return slot;
+        }
+        return -1;
     }
 
     public static int range(int minimum, int maximum) {

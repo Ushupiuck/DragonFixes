@@ -1,7 +1,12 @@
 package cc.unilock.dragonfixes.mixin.late.battletowers;
 
+import java.util.Random;
+
 import cc.unilock.dragonfixes.compat.battletowers.TowerLootCompat;
+import cc.unilock.dragonfixes.compat.battletowers.TowerLootCursor;
 import cc.unilock.dragonfixes.compat.battletowers.TowerLootPolicy;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
@@ -10,6 +15,7 @@ import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -30,6 +36,17 @@ public abstract class WorldGenTowerMixin {
             TowerLootCompat.populate((TileEntityChest) tile,
                     TowerLootPolicy.stage(floor, underground, topFloor), world.rand);
         }
+    }
+
+    // The shipped 1.5.1 JAR creates one manager per floor but reuses it for both halves.
+    // Its cursor must restart for the second chest, not for every item roll.
+    @WrapOperation(method = "generate", at = @At(value = "INVOKE",
+            target = "Latomicstryker/battletowers/common/TowerStageItemManager;getStageItem(Ljava/util/Random;)Lnet/minecraft/item/ItemStack;"),
+            require = 1)
+    private ItemStack dragonfixes$independentChestLoot(@Coerce Object manager, Random random,
+            Operation<ItemStack> original, @Local(index = 19) int attempt) {
+        ((TowerLootCursor) manager).dragonfixes$beginLootAttempt(attempt);
+        return original.call(manager, random);
     }
 
     // Target the SRG name present in the distributed, non-development Battle Towers JAR.

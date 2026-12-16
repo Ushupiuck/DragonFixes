@@ -199,14 +199,9 @@ public final class TowerLootCompat {
     }
 
     public static void putInEmptySlot(TileEntityChest chest, int start, ItemStack stack) {
-        int size = chest.getSizeInventory();
-        for (int i = 0; i < size; i++) {
-            int slot = (start + i) % size;
-            if (chest.getStackInSlot(slot) == null) {
-                chest.setInventorySlotContents(slot, stack);
-                return;
-            }
-        }
+        int slot = TowerLootPolicy.firstEmptySlot(chest.getSizeInventory(), start,
+                candidate -> chest.getStackInSlot(candidate) == null);
+        if (slot >= 0) chest.setInventorySlotContents(slot, stack);
     }
 
     private static final class Pool {

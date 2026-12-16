@@ -20,6 +20,28 @@ public final class TowerLootPolicyTest {
         check(TowerLootPolicy.rollsPerHalf(10) == 3 && TowerLootPolicy.rollsPerHalf(9) == 2, "roll budget");
         check(TowerLootPolicy.range(5, 5) == 1 && TowerLootPolicy.range(3, 5) == 3, "inclusive amounts");
         check(TowerLootPolicy.range(3, 0) == 1, "invalid upper bound");
+        // Each half gets a fresh traversal; skipped entries still advance the cursor.
+        for (int attempts : new int[] {7, 14}) {
+            int cursor = 0;
+            for (int half = 0; half < 2; half++) {
+                int visited = 0;
+                for (int attempt = 0; attempt < attempts; attempt++) {
+                    cursor = TowerLootPolicy.cursorForAttempt(cursor, attempt);
+                    if (cursor < 5) {
+                        check(cursor == visited++, "entry order, half " + half);
+                    }
+                    cursor++;
+                }
+                check(visited == 5, "both halves see every configured entry, attempts " + attempts);
+            }
+        }
+        boolean[] occupied = new boolean[27];
+        occupied[25] = true;
+        occupied[26] = true;
+        check(TowerLootPolicy.firstEmptySlot(27, 25, slot -> !occupied[slot]) == 0, "collision and wraparound");
+        Arrays.fill(occupied, true);
+        check(TowerLootPolicy.firstEmptySlot(27, 5, slot -> !occupied[slot]) == -1, "full chest is not overwritten");
+        check(TowerLootPolicy.firstEmptySlot(0, 0, slot -> true) == -1, "empty inventory");
         Random rng = new Random(42);
         check(TowerLootPolicy.choose(Collections.<Integer>emptyList(), n -> n, rng) == null, "empty pool");
         int heavy = 0;
