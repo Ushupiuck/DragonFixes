@@ -41,10 +41,12 @@ public final class TowerCollapseWorld extends WorldSavedData {
         FMLCommonHandler.instance().bus().register(new Events());
     }
 
-    private static TowerCollapseWorld data(World world, boolean create) {
+    private static TowerCollapseWorld data(World world) {
         if (world.perWorldStorage == null) return null;
         TowerCollapseWorld data = (TowerCollapseWorld) world.perWorldStorage.loadData(TowerCollapseWorld.class, NAME);
-        if (data == null && create) {
+        // MapStorage only caches successful loads. Register a clean empty entry once
+        // so idle dimensions do not probe for a missing save file every server tick.
+        if (data == null) {
             data = new TowerCollapseWorld(NAME);
             world.perWorldStorage.setData(NAME, data);
         }
@@ -65,7 +67,7 @@ public final class TowerCollapseWorld extends WorldSavedData {
             DragonFixes.LOGGER.warn("Battle Towers demolition: unable to read native settings", e);
             return false;
         }
-        TowerCollapseWorld data = data(world, true);
+        TowerCollapseWorld data = data(world);
         if (data == null) return false;
         for (Collapse c : data.active) {
             if (c.x == x && c.z == z && c.plan.bottom == plan.bottom && c.plan.top == plan.top) return true;
@@ -161,12 +163,17 @@ public final class TowerCollapseWorld extends WorldSavedData {
     private static void cleanUp(World world, Collapse c) {
         // Match the tower footprint and floor band. Unlike the original cuboid
         // wipe, do not erase arbitrary neighboring terrain, ores or player blocks.
+        int low = Math.max(0, c.plan.cleanupMin(c.stage));
+        int high = c.plan.cleanupMax(c.stage);
+        int floorY = c.plan.y(c.stage);
         for (int dx = -7; dx <= 6; dx++) {
             for (int dz = -7; dz <= 6; dz++) {
-                for (int y = Math.max(0, c.plan.cleanupMin(c.stage)); y <= c.plan.cleanupMax(c.stage); y++) {
+                for (int y = low; y <= high; y++) {
+                    TowerCollapsePlan.Part part = TowerCollapsePlan.cleanupPart(dx, dz, y - floorY);
+                    if (part == TowerCollapsePlan.Part.NONE) continue;
                     int x = c.x + dx, z = c.z + dz;
                     Block block = world.getBlock(x, y, z);
-                    if (isTowerMaterial(block, c.type, dx, dz, y, c.plan.y(c.stage))) {
+                    if (isTowerMaterial(block, c.type, part)) {
                         world.setBlock(x, y, z, Blocks.air, 0, 3);
                     }
                 }
@@ -174,27 +181,16 @@ public final class TowerCollapseWorld extends WorldSavedData {
         }
     }
 
-    private static boolean isTowerMaterial(Block block, int type, int dx, int dz, int y, int floorY) {
-        // Only the generator's actual wall ring, not the enclosing square.
-        boolean perimeter;
-        switch (dz) {
-            case -7: perimeter = dx >= -4 && dx <= 3; break;
-            case -6: case -5: case 4: perimeter = dx == -5 || dx == 4; break;
-            case -4: case -3: case 2: case 3: perimeter = dx == -6 || dx == 5; break;
-            case -2: case -1: case 0: case 1: perimeter = dx == -7 || dx == 6; break;
-            case 5: perimeter = dx >= -4 && dx <= 3; break;
-            case 6: perimeter = dx >= -2 && dx <= 1; break;
-            default: perimeter = false;
+    private static boolean isTowerMaterial(Block block, int type, TowerCollapsePlan.Part part) {
+        if (part == TowerCollapsePlan.Part.FLOOR) {
+            return type == 4 ? block == Blocks.clay : type == 6 ? block == Blocks.soul_sand
+                    : type == 7 ? block == Blocks.dirt : block == Blocks.double_stone_slab;
         }
-        boolean floorInterior = dz >= -4 && dz <= 4 && dx >= -4 && dx <= 3;
-        boolean floorMaterial = type == 4 ? block == Blocks.clay : type == 6 ? block == Blocks.soul_sand
-                : type == 7 ? block == Blocks.dirt : block == Blocks.double_stone_slab;
-        if (floorMaterial && floorInterior && (y == floorY - 1
-                || (y == floorY && dz == 3 && (dx == 0 || dx == -1)))) return true;
-        if (dz == -6 && dx >= -4 && dx <= 3
-                && (block == Blocks.stone_stairs || block == Blocks.sandstone_stairs || block == Blocks.oak_stairs
-                || block == Blocks.nether_brick_stairs || block == Blocks.jungle_stairs)) return true;
-        if (!perimeter) return false;
+        if (part == TowerCollapsePlan.Part.STAIRS) {
+            return block == Blocks.stone_stairs || block == Blocks.sandstone_stairs || block == Blocks.oak_stairs
+                    || block == Blocks.nether_brick_stairs || block == Blocks.jungle_stairs;
+        }
+        if (part != TowerCollapsePlan.Part.WALL) return false;
         switch (type) {
             case 1: return block == Blocks.cobblestone;
             case 2: return block == Blocks.mossy_cobblestone;
@@ -262,7 +258,7 @@ public final class TowerCollapseWorld extends WorldSavedData {
         @SubscribeEvent
         public void tick(TickEvent.WorldTickEvent event) {
             if (event.phase != TickEvent.Phase.END || !(event.world instanceof WorldServer)) return;
-            TowerCollapseWorld data = data(event.world, false);
+            TowerCollapseWorld data = data(event.world);
             if (data != null && !data.active.isEmpty()) data.tick((WorldServer) event.world);
         }
     }

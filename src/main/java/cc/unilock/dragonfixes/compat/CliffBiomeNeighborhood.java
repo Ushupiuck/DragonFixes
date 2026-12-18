@@ -5,6 +5,9 @@ import java.util.function.Predicate;
 /** Bounded, pass-local memoization. Never caches results across chunks or worlds. */
 public final class CliffBiomeNeighborhood<T> {
     public static final int MAX_SEARCH = 16;
+    // The widest supported neighborhood is 112 columns. Pack the two offsets
+    // without padding the lazy rows, so radial lookups need no division.
+    private static final int ROW_SHIFT = 7, X_MASK = (1 << ROW_SHIFT) - 1;
     private final int halo, side, tileSide;
     private static final Object NULL_BIOME = new Object();
     private final int minX, minZ;
@@ -36,19 +39,23 @@ public final class CliffBiomeNeighborhood<T> {
     public int index(int x, int z) {
         long dx = (long)x - minX, dz = (long)z - minZ;
         if (dx < 0 || dx >= side || dz < 0 || dz >= side) return -1;
-        return (int) (dz * side + dx);
+        return ((int) dz << ROW_SHIFT) | (int) dx;
     }
 
-    public boolean isKnown(int index) { return index >= 0 && rows[index / side] != null && rows[index / side][index % side] != null; }
+    public boolean isKnown(int index) {
+        if (index < 0) return false;
+        Object[] row = rows[index >>> ROW_SHIFT];
+        return row != null && row[index & X_MASK] != null;
+    }
 
     @SuppressWarnings("unchecked")
-    public T get(int index) { Object v = rows[index / side][index % side]; return v == NULL_BIOME ? null : (T) v; }
+    public T get(int index) { Object v = rows[index >>> ROW_SHIFT][index & X_MASK]; return v == NULL_BIOME ? null : (T) v; }
 
     public T remember(int index, T biome) {
         if (index >= 0) {
-            int z = index / side;
+            int z = index >>> ROW_SHIFT;
             if (rows[z] == null) rows[z] = new Object[side];
-            rows[z][index % side] = biome == null ? NULL_BIOME : biome;
+            rows[z][index & X_MASK] = biome == null ? NULL_BIOME : biome;
         }
         return biome;
     }
@@ -71,11 +78,18 @@ public final class CliffBiomeNeighborhood<T> {
         attemptedTiles[tile] = true;
         T[] data = tiles.get(tx, tz);
         if (data == null || data.length != 256) return;
+        // Both the neighborhood and each tile start on chunk boundaries.
+        int left = tx - minX;
         for (int dz = 0; dz < 16; dz++) {
-            for (int dx = 0; dx < 16; dx++) {
-                int i = index(tx + dx, tz + dz);
-                T b = data[dx + 16 * dz];
-                if (!isKnown(i) && b != null) remember(i, b);
+            int zRow = tz - minZ + dz;
+            Object[] row = rows[zRow];
+            if (row == null) {
+                row = rows[zRow] = new Object[side];
+                System.arraycopy(data, 16 * dz, row, left, 16);
+            } else {
+                for (int dx = 0; dx < 16; dx++) {
+                    if (row[left + dx] == null) row[left + dx] = data[16 * dz + dx];
+                }
             }
         }
     }
@@ -90,7 +104,7 @@ public final class CliffBiomeNeighborhood<T> {
         final int inset = halo - 13;
         for (int dz = inset; dz < side - inset; dz++) {
             for (int dx = inset; dx < side - inset; dx++) {
-                int i = dz * side + dx;
+                int i = (dz << ROW_SHIFT) | dx;
                 int x = minX + dx, z = minZ + dz;
                 if (!isKnown(i)) tryTile(x, z, tiles);
                 T b = isKnown(i) ? get(i) : remember(i, scalar.get(x, z));

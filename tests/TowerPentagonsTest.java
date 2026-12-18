@@ -79,7 +79,8 @@ public final class TowerPentagonsTest {
             long target = TowerPentagons.key(retry[0], retry[1]);
             for (long a : accepted) if (a != p) check(!near(a, target), "retry respects other primaries");
         }
-        check(retries > 0, "some retries remain available");
+        // Golden counts from daily 896 before pruning distant polygon edges.
+        check(raw.size() == 6396 && accepted.size() == 4026 && retries == 3257, "seeded placement parity");
         int skipped = 0;
         int kept = 0;
         for (long p : accepted) {

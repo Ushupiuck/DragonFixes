@@ -7,6 +7,27 @@ public final class TowerCollapsePlan {
     public static final int MAX_STAGES = 6;
     public static final int STEP = 7;
 
+    public enum Part { NONE, WALL, FLOOR, STAIRS }
+
+    /** Geometry only. Never query the world for a position outside the tower. */
+    public static Part cleanupPart(int dx, int dz, int relativeY) {
+        if (dx >= -4 && dx <= 3) {
+            if (dz == -6) return Part.STAIRS;
+            if (dz >= -4 && dz <= 4 && relativeY == -1) return Part.FLOOR;
+            if (relativeY == 0 && dz == 3 && (dx == 0 || dx == -1)) return Part.FLOOR;
+        }
+        boolean wall;
+        switch (dz) {
+            case -7: case 5: wall = dx >= -4 && dx <= 3; break;
+            case -6: case -5: case 4: wall = dx == -5 || dx == 4; break;
+            case -4: case -3: case 2: case 3: wall = dx == -6 || dx == 5; break;
+            case -2: case -1: case 0: case 1: wall = dx == -7 || dx == 6; break;
+            case 6: wall = dx >= -2 && dx <= 1; break;
+            default: wall = false;
+        }
+        return wall ? Part.WALL : Part.NONE;
+    }
+
     public final int bottom;
     public final int top;
     public final boolean underground;

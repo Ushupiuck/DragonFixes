@@ -138,27 +138,35 @@ public final class TowerPentagons {
         final double apothem;
         final double[] vx;
         final double[] vz;
+        final double[] normalX, normalZ;
+        final double edgeLength;
 
         Shape(int sides, double phase) {
             this.sides = sides;
             apothem = Math.cos(Math.PI / sides);
             vx = new double[sides];
             vz = new double[sides];
+            normalX = new double[sides];
+            normalZ = new double[sides];
+            edgeLength = 2 * Math.sin(Math.PI / sides);
             for (int i = 0; i < sides; i++) {
                 double angle = phase + i * 2 * Math.PI / sides;
                 vx[i] = Math.cos(angle);
                 vz[i] = Math.sin(angle);
+            }
+            for (int i = 0; i < sides; i++) {
+                int next = (i + 1) % sides;
+                normalX[i] = (vx[i] + vx[next]) / (2 * apothem);
+                normalZ[i] = (vz[i] + vz[next]) / (2 * apothem);
             }
         }
 
         double gauge(double x, double z) {
             double result = Double.NEGATIVE_INFINITY;
             for (int side = 0; side < sides; side++) {
-                int next = (side + 1) % sides;
-                result = Math.max(result, ((vx[side] + vx[next]) * x + (vz[side] + vz[next]) * z)
-                        / (2 * apothem * apothem));
+                result = Math.max(result, normalX[side] * x + normalZ[side] * z);
             }
-            return result;
+            return result / apothem;
         }
 
         long candidate(int ring, int side, int slot) {
@@ -195,9 +203,12 @@ public final class TowerPentagons {
             for (int ring = low; ring <= high; ring++) {
                 if ((ring & 1) != parity) continue;
                 int slots = slotsPerSide(ring);
-                double step = 2 * Math.sin(Math.PI / sides) * ring * RADIUS_STEP / slots;
+                double step = edgeLength * ring * RADIUS_STEP / slots;
                 int half = (int) Math.ceil(reach / step) + 1;
+                double edgeDistance = ring * RADIUS_STEP * apothem;
                 for (int side = 0; side < sides; side++) {
+                    // Even an infinite edge cannot reach this query after jitter and rounding.
+                    if (Math.abs(normalX[side] * x + normalZ[side] * z - edgeDistance) > reach) continue;
                     int slot = (int) Math.round(projectedSlot(ring, side, x, z));
                     for (int i = Math.max(0, slot - half); i <= Math.min(slots - 1, slot + half); i++) {
                         if (candidate(ring, side, i) == key(cx, cz)) return true;
@@ -220,9 +231,12 @@ public final class TowerPentagons {
             for (int ring = low; ring <= high; ring++) {
                 if ((ring & 1) != parity) continue;
                 int slots = slotsPerSide(ring);
-                double step = 2 * Math.sin(Math.PI / sides) * ring * RADIUS_STEP / slots;
+                double step = edgeLength * ring * RADIUS_STEP / slots;
                 int half = (int) Math.ceil(reach / step) + 1;
+                double edgeDistance = ring * RADIUS_STEP * apothem;
                 for (int side = 0; side < sides; side++) {
+                    // Even an infinite edge cannot reach this query after jitter and rounding.
+                    if (Math.abs(normalX[side] * x + normalZ[side] * z - edgeDistance) > reach) continue;
                     int middle = (int) Math.round(projectedSlot(ring, side, x, z));
                     for (int slot = Math.max(0, middle - half); slot <= Math.min(slots - 1, middle + half); slot++) {
                         long candidate = candidate(ring, side, slot);

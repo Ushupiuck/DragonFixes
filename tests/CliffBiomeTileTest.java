@@ -14,6 +14,28 @@ public final class CliffBiomeTileTest {
     }
 
     public static void main(String[] args) {
+        // A prior scalar answer (including null) wins over a later tile.
+        // A null in a tile, however, must still go through the scalar patcher.
+        for (int halo : new int[] {16, 32, 48}) {
+            CliffBiomeNeighborhood<Integer> cache = new CliffBiomeNeighborhood<>(0, 0, halo);
+            cache.remember(cache.index(-1, 0), null);
+            cache.remember(cache.index(0, 0), 7);
+            int[] calls = {0};
+            boolean may = cache.mayContainReachableCliff((x, z) -> {
+                check(x == 1 && z == 0);
+                calls[0]++;
+                return 5;
+            }, (x, z) -> {
+                Integer[] data = new Integer[256];
+                java.util.Arrays.fill(data, 2);
+                if (x == 0 && z == 0) data[1] = null;
+                return data;
+            }, value -> Integer.valueOf(1).equals(value));
+            check(!may && calls[0] == 1);
+            check(cache.isKnown(cache.index(-1, 0)) && cache.get(cache.index(-1, 0)) == null);
+            check(cache.get(cache.index(0, 0)) == 7 && cache.get(cache.index(1, 0)) == 5);
+            check(cache.get(cache.index(15, 15)) == 2 && cache.get(cache.index(16, 16)) == 2);
+        }
         Random random = new Random(431308650295624829L);
         int tested = 0;
         for (int cx : new int[]{-1874999,-3,-1,0,2,1874999}) for (int cz : new int[]{-1874999,-1,0,3,1874999}) {
