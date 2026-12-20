@@ -1,5 +1,6 @@
 package cc.unilock.dragonfixes;
 
+import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.Mod.EventHandler;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
@@ -19,6 +20,7 @@ import cc.unilock.dragonfixes.compat.MfrBiofuelCompat;
 import cc.unilock.dragonfixes.compat.MfrSugarCharcoalCompat;
 import cc.unilock.dragonfixes.compat.MfrHardwareCompat;
 import cc.unilock.dragonfixes.compat.PersimmonCompat;
+import cc.unilock.dragonfixes.compat.rtg.BopDesertQuicksand;
 import cc.unilock.dragonfixes.compat.battletowers.TowerLootCompat;
 import cc.unilock.dragonfixes.compat.AE2CSVExportBridge;
 import org.apache.logging.log4j.LogManager;
@@ -69,6 +71,10 @@ public class DragonFixes {
         MfrSugarCharcoalCompat.apply();
         MfrHardwareCompat.apply();
         PersimmonCompat.apply();
+        if (DragonFixesRtgConfig.restoreBopDesertQuicksand && Loader.isModLoaded("RTG")
+                && Loader.isModLoaded("BiomesOPlenty")) {
+            BopDesertQuicksand.register();
+        }
         TowerLootCompat.initialize();
         cc.unilock.dragonfixes.compat.battletowers.TowerCollapseWorld.register();
         AE2CSVExportBridge.startDeferred();

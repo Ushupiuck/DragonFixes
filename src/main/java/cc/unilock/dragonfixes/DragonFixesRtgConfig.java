@@ -5,6 +5,12 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 /** Optional RTG-only enhancements, independent of ChromatiCraft integration. */
 @Config(modid = "dragonfixes", category = "rtg")
 public class DragonFixesRtgConfig {
+    @Config.Comment("Run Biomes O' Plenty's native quicksand feature in RTG Desert and Desert Hills when RTG skips the base biome decorations. Respects BoP biome overrides and Hodgepodge's quicksand setting. Affects new terrain after restart.")
+    @Config.DefaultBoolean(false)
+    @Config.RequiresMcRestart
+    @Config.RequiresMod(value = {"RTG", "BiomesOPlenty"}, mode = Config.RequiresMod.Mode.AND)
+    public static boolean restoreBopDesertQuicksand;
+
     @Config.Comment("Restore clustered placement in RTG's WorldGenGrass generator (ordinary grass, double plants, leaf patches and other blocks using that generator). False preserves RTG's current single-placement behavior and random sequence. True scatters multiple candidate placements around each existing decoration origin; biome decoration frequency and existing river checks are unchanged. Only affects newly generated terrain, can change subsequent decoration RNG, and requires a Minecraft/server restart.")
     @Config.DefaultBoolean(false)
     @Config.RequiresMcRestart
