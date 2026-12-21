@@ -152,6 +152,7 @@ public class LateMixinLoader implements ILateMixinLoader {
         }
         if (rtg) {
             mixins.add("rtg.RtgCarverBiomeMixin");
+            mixins.add("rtg.VillageGeneratorMixin");
         }
         if (rtg && loadedMods.contains("endlessids") && DragonFixesConfig.optimizeRtgEndlessIdsMapGen) {
             mixins.add("rtg.EndlessIdsMapGenProviderMixin");
