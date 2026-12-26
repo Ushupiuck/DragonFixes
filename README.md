@@ -11,10 +11,12 @@ Most credit goes to [gamrguy](https://github.com/gamrguy) a.k.a. "RobotLucca" a.
 
 Fixes:
 - Disables the WAILA handlers for IFluidHandlers from Reika's mods, as WAILA provides its own handler for these (unilock)
-- Ars Magica 2 (optional, temporarily hosted here)
+- Ars Magica 2 Legacy (optional, compiled against [2.1.0](https://github.com/MrFuzzihead/ArsMagica-Legacy/releases/tag/2.1.0))
+  - On 2.0.2 and 2.1.0, runs AM2's Arcane Compendium frame check once per integrated server tick. AM2 still chooses the eligible blocks, counts progress and replaces the book. Reusing a newly placed frame cancels its pending removal, and completion particles stay on the client.
+  - On 2.0.2 only, protects simulated players with missing extended properties in `ShrinkHandler` and corrects the pipe separator in dimension and biome spawn blacklists. AM2 2.1.0 includes both fixes.
   - Restores integer-aligned potion icon texture rows in the crosshair HUD, for both positive and negative effects, without changing layout, texture selection or flashing.
   - Reconstructs missing Liquid Etherium swimming in Legacy: native single-pass travel with Etherium drag/lift, swim jump and ledge escape, impact cushioning, extinguishing, per-entity entry sounds and bounded client bubble/splash effects. Keeps Etherium distinct from water and leaves older builds with their existing movement handler alone.
-  - Guards missing AM2 extended player properties in `ShrinkHandler#onEntityLiving`, preventing simulated-player crashes during GuideNH/BlockRenderer6343 scans without disabling shrinking for initialized players.
+  - Restores Waila disguises for illusions and Everstone, protects structures from Etherium generation, and keeps AM2 ingredients in GTNH's Forbidden Magic Witchwood research when the matching mods are present.
 - RTG (optional enhancement module, independent of ChromatiCraft)
   - `rtg.restoreBopDesertQuicksand` (default false) enables the native Biomes O' Plenty quicksand feature in Desert and Desert Hills when RTG replaces their base decorations. Requires BoP's desert overrides. Keeps RTG's decorations and random sequence, respects Hodgepodge's quicksand switch, and skips population passes where RTG placed village blocks. Restart before exploring fresh chunks. Existing chunks are not retro-generated.
   - `rtg.enableClusteredVegetation` (default false) restores the commented-out clustering in `WorldGenGrass`. Disabled means the original single-placement path and RNG are untouched. Enabled uses the historical triangular offsets, skips duplicate candidates, preserves block placement predicates and selects random vegetation once per cluster.

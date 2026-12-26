@@ -2,6 +2,8 @@ package cc.unilock.dragonfixes;
 
 import com.gtnewhorizon.gtnhmixins.ILateMixinLoader;
 import com.gtnewhorizon.gtnhmixins.LateMixin;
+import cpw.mods.fml.common.Loader;
+import cpw.mods.fml.common.ModContainer;
 import cpw.mods.fml.relauncher.FMLLaunchHandler;
 
 import java.util.ArrayList;
@@ -71,8 +73,21 @@ public class LateMixinLoader implements ILateMixinLoader {
             if (loadedMods.contains("Waila")) {
                 mixins.add("am2.WailaRegistrationMixin");
             }
-            mixins.add("am2.ShrinkHandlerMixin");
-            mixins.add("am2.SpawnBlacklistImcMixin");
+            ModContainer am2 = Loader.instance().getIndexedModList().get("arsmagica2");
+            String version = am2 == null ? null : am2.getVersion();
+            // 2.1.0 guards missing properties itself, changes the LivingEvent
+            // descriptor and parses both blacklist messages in a new helper.
+            if ("2.0.2".equals(version)) {
+                mixins.add("am2.ShrinkHandlerMixin");
+                mixins.add("am2.SpawnBlacklistImcMixin");
+            }
+            // Adding a second tick after an upstream fix would double ritual speed.
+            if ("2.0.2".equals(version) || "2.1.0".equals(version)) {
+                mixins.add("am2.ItemFrameWatcherMixin");
+                if (FMLLaunchHandler.side().isClient()) {
+                    mixins.add("am2.client.IntegratedServerFrameMixin");
+                }
+            }
             if (loadedMods.contains("ForbiddenMagic") && loadedMods.contains("Thaumcraft")
                     && loadedMods.contains("dreamcraft")) {
                 mixins.add("am2.ForbiddenMagicGtnhResearchMixin");
