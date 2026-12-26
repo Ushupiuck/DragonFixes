@@ -11,6 +11,7 @@ import org.spongepowered.asm.lib.tree.ClassNode;
 import org.spongepowered.asm.lib.tree.MethodInsnNode;
 import org.spongepowered.asm.lib.tree.MethodNode;
 import org.spongepowered.asm.mixin.Mixins;
+import org.spongepowered.asm.mixin.transformer.Config;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 import org.spongepowered.asm.mixin.refmap.IReferenceMapper;
@@ -46,12 +47,14 @@ public class AM2KeyboardCompatPlugin implements IMixinConfigPlugin {
             return;
         }
 
-        for (IMixinInfo candidate : Mixins.getMixinsForClass(targetClassName)) {
-            if (!AM2_MIXIN.equals(candidate.getClassName())) {
+        for (Config candidate : Mixins.getConfigs()) {
+            if (!"mixins.arsmagica2.early.json".equals(candidate.getName())) {
                 continue;
             }
             try {
-                Object config = candidate.getConfig();
+                Field configField = Config.class.getDeclaredField("config");
+                configField.setAccessible(true);
+                Object config = configField.get(candidate);
                 Field field = config.getClass().getDeclaredField("refMapper");
                 field.setAccessible(true);
                 IReferenceMapper original = (IReferenceMapper) field.get(config);
@@ -82,7 +85,7 @@ public class AM2KeyboardCompatPlugin implements IMixinConfigPlugin {
             }
             return;
         }
-        DragonFixes.LOGGER.warn("AM2 keyboard compatibility: original Mixin not found");
+        DragonFixes.LOGGER.warn("AM2 keyboard compatibility: AM2 configuration not found");
     }
 
     @Override
