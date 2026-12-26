@@ -81,6 +81,9 @@ public class LateMixinLoader implements ILateMixinLoader {
                 mixins.add("am2.ShrinkHandlerMixin");
                 mixins.add("am2.SpawnBlacklistImcMixin");
             }
+            if ("2.1.0".equals(version)) {
+                mixins.add("am2.PotionIdCapacityMixin");
+            }
             // Adding a second tick after an upstream fix would double ritual speed.
             if ("2.0.2".equals(version) || "2.1.0".equals(version)) {
                 mixins.add("am2.ItemFrameWatcherMixin");
