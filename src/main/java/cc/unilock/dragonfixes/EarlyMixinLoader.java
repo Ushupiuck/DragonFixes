@@ -25,6 +25,8 @@ public class EarlyMixinLoader implements IFMLLoadingPlugin, IEarlyMixinLoader {
     private static final String DISABLE_TICK_INTERCEPT = "-DragonAPI_disable_ASM_TICKINTERCEPT";
 
     static {
+        // MixingASM excludes untrusted transformers from Mixin preprocessing.
+        registerKeyboardTransformer();
         try {
             migrateArtefactZoneShaderStrength();
             ConfigurationManager.registerConfig(DragonFixesConfig.class);
@@ -32,6 +34,15 @@ public class EarlyMixinLoader implements IFMLLoadingPlugin, IEarlyMixinLoader {
             ConfigurationManager.registerConfig(DragonFixesRtgConfig.class);
         } catch (ConfigException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void registerKeyboardTransformer() {
+        String key = "mixingasm.transformerInclusionList";
+        List<String> inclusions = (List<String>) Launch.blackboard.computeIfAbsent(key, ignored -> new ArrayList<String>());
+        if (!inclusions.contains("cc.unilock.dragonfixes.asm.am2.KeyboardInputMixinCompatASM")) {
+            inclusions.add("cc.unilock.dragonfixes.asm.am2.KeyboardInputMixinCompatASM");
         }
     }
 
@@ -94,9 +105,6 @@ public class EarlyMixinLoader implements IFMLLoadingPlugin, IEarlyMixinLoader {
         mixins.add("am2.EtheriumSwimmingAIMixin");
         if (cpw.mods.fml.relauncher.FMLLaunchHandler.side().isClient()) {
             mixins.add("am2.EtheriumBubbleMixin");
-            if (Launch.classLoader.getResource("api/player/forge/PlayerAPITransformer.class") != null) {
-                mixins.add("am2.PlayerAPIKeyboardCompatMixin");
-            }
         }
         if (Launch.classLoader.getResource(
                 "Reika/DragonAPI/Auxiliary/WorldGenInterceptionRegistry.class") != null) {
@@ -260,6 +268,7 @@ public class EarlyMixinLoader implements IFMLLoadingPlugin, IEarlyMixinLoader {
     @Override
     public String[] getASMTransformerClass() {
         return new String[]{
+            "cc.unilock.dragonfixes.asm.am2.KeyboardInputMixinCompatASM",
             "cc.unilock.dragonfixes.asm.dragonapi.ReikaJavaLibraryASM",
             "cc.unilock.dragonfixes.asm.dragonapi.OptionalIntegrationInitASM",
             "cc.unilock.dragonfixes.asm.dragonapi.WorldServerTemporaCompatASM",
