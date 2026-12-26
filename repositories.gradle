@@ -1,6 +1,12 @@
 // Add any additional repositories for your dependencies here.
 
 repositories {
+    // Only the Ivy repositories below serve these GitHub release coordinates.
+    // A timeout probing an unrelated Maven mirror can otherwise stop resolution.
+    withType(MavenArtifactRepository).configureEach { repo ->
+        repo.content { excludeGroup("github.release") }
+    }
+
     // These releases ship deobfuscated development jars on GitHub, but are not
     // published under their repository names in the GTNH Maven repository.
     ivy {
