@@ -25,6 +25,9 @@ public class EarlyMixinLoader implements IFMLLoadingPlugin, IEarlyMixinLoader {
     private static final String DISABLE_TICK_INTERCEPT = "-DragonAPI_disable_ASM_TICKINTERCEPT";
 
     static {
+        // DragonAPI constructs its MultiMap while installing its own transformers
+        // (sorting index 1001), before our ordinary transformer list runs.
+        Launch.classLoader.registerTransformer("cc.unilock.dragonfixes.asm.dragonapi.MultiMapNbtCompatASM");
         // MixingASM excludes untrusted transformers from Mixin preprocessing.
         registerKeyboardTransformer();
         try {

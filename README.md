@@ -44,6 +44,7 @@ Fixes:
   - Allows Cave Crystals and Potion Crystals to work with the Player Imitation Core, even if the player isn't in the immediate vicinity (unilock)
   - Prevents crashes caused by Adjacency Cores on neighbor state updates (thegamemaster1234, unilock)
 - DragonAPI
+  - Defers two NBT type checks in DragonAPI's startup patch registry so Hodgepodge 2.8.34 can install its network NBT size tracking before `NBTTagCompound` loads.
   - Isolates population changes in world-owned buffers with atomic snapshot/clear and cross-thread generation-to-population handoff. Client and Galacticraft recording are excluded; watcher callbacks run outside the buffer lock. Single-entry snapshots avoid a HashMap copy.
   - Prevents NullPointerExceptions caused by `AbstractSearch$FoundPath#getPath`, preventing ChromatiCraft's Bezier Crystals from causing an Internal Server Error (unilock)
 - RotaryCraft
