@@ -1,7 +1,9 @@
 package cc.unilock.dragonfixes.compat;
 
 import cc.unilock.dragonfixes.DragonFixes;
-import java.lang.reflect.Method;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.util.List;
 import net.minecraft.launchwrapper.Launch;
 import net.minecraft.tileentity.TileEntity;
@@ -14,31 +16,44 @@ import net.minecraft.tileentity.TileEntity;
 public final class ProjectRedAcceleratorCompat {
     private ProjectRedAcceleratorCompat() {}
 
-    private static final class Access {
+    static final class Access {
         final Class<?> multipart;
         final Class<?> gate;
-        final Method parts;
-        final Method subId;
+        final MethodHandle parts;
+        final MethodHandle subId;
 
-        Access() throws ReflectiveOperationException {
-            ClassLoader loader = Launch.classLoader;
-            multipart = Class.forName("codechicken.multipart.TileMultipart", false, loader);
-            gate = Class.forName("mrtjp.projectred.integration.GatePart", false, loader);
-            // Both FMP 1.7.18 and 2.0.1 expose the Java view.
-            parts = multipart.getMethod("jPartList");
-            subId = gate.getMethod("subID");
-            if (!List.class.isAssignableFrom(parts.getReturnType()) || subId.getReturnType() != int.class) {
-                throw new NoSuchMethodException("Unexpected ProjectRed/FMP gate access signatures");
+        Access(Class<?> multipart, Class<?> gate) throws ReflectiveOperationException {
+            this.multipart = multipart;
+            this.gate = gate;
+            // FMP 2.1's Scala view is a legacy shim. Use the Java list on both generations.
+            MethodHandles.Lookup lookup = MethodHandles.publicLookup();
+            parts = lookup.findVirtual(multipart, "jPartList", MethodType.methodType(List.class))
+                    .asType(MethodType.methodType(List.class, Object.class));
+            subId = lookup.findVirtual(gate, "subID", MethodType.methodType(int.class))
+                    .asType(MethodType.methodType(int.class, Object.class));
+        }
+
+        boolean containsProtectedGate(Object tile) throws Throwable {
+            // Adding or removing a part replaces the list in FMP 2.1.
+            List<?> current = (List<?>) parts.invokeExact(tile);
+            for (int i = 0, size = current.size(); i < size; i++) {
+                Object part = current.get(i);
+                if (gate.isInstance(part) && isProtectedGate((int) subId.invokeExact(part))) return true;
             }
+            return false;
         }
     }
 
-    private static final Access ACCESS = resolve();
+    private static final class Integration {
+        static final Access ACCESS = resolve();
+    }
     private static boolean lookupFailureLogged;
 
     private static Access resolve() {
         try {
-            Access access = new Access();
+            ClassLoader loader = Launch.classLoader;
+            Access access = new Access(Class.forName("codechicken.multipart.TileMultipart", false, loader),
+                    Class.forName("mrtjp.projectred.integration.GatePart", false, loader));
             DragonFixes.LOGGER.info("ProjectRed accelerator compatibility: using live multipart gate exclusions");
             return access;
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
@@ -48,7 +63,7 @@ public final class ProjectRedAcceleratorCompat {
     }
 
     public static boolean replacesLegacyRegistration(String name) {
-        if (ACCESS == null) return false;
+        if (Integration.ACCESS == null) return false;
         switch (name) {
             case "mrtjp.projectred.integration.Timer":
             case "mrtjp.projectred.integration.Sequencer":
@@ -81,20 +96,14 @@ public final class ProjectRedAcceleratorCompat {
     }
 
     public static boolean containsProtectedGate(TileEntity tile) {
-        Access access = ACCESS;
+        Access access = Integration.ACCESS;
         if (access == null || tile == null || tile.isInvalid() || !access.multipart.isInstance(tile)) {
             return false;
         }
         try {
-            List<?> parts = (List<?>) access.parts.invoke(tile);
-            for (Object part : parts) {
-                if (access.gate.isInstance(part)
-                        && isProtectedGate((Integer) access.subId.invoke(part))) {
-                    return true;
-                }
-            }
-            return false;
-        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            return access.containsProtectedGate(tile);
+        } catch (Throwable e) {
+            if (e instanceof Error && !(e instanceof LinkageError)) throw (Error) e;
             // Do not accelerate a container we cannot safely inspect.
             if (!lookupFailureLogged) {
                 lookupFailureLogged = true;

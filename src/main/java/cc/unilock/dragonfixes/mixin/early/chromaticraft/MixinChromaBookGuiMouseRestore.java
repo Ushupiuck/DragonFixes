@@ -37,6 +37,10 @@ public abstract class MixinChromaBookGuiMouseRestore {
     @Unique
     private static boolean dragonfixes$internalBookNavigation;
 
+    @Unique
+    private static final boolean dragonfixes$lwjgl3ify =
+            Launch.classLoader.getResource("org/lwjglx/input/Mouse.class") != null;
+
     @Inject(
             method = "goTo(LReika/ChromatiCraft/Registry/ChromaGuis;"
                     + "LReika/ChromatiCraft/Registry/ChromaResearch;"
@@ -63,8 +67,8 @@ public abstract class MixinChromaBookGuiMouseRestore {
      * already uses bottom-origin Y for both methods.
      */
     @Redirect(
-            // Reika overrides the vanilla method, so the runtime name is SRG.
-            method = "func_73866_w_()V",
+            // Reika's deobfuscated development jar uses MCP, the release jar uses SRG.
+            method = {"initGui()V", "func_73866_w_()V"},
             at = @At(
                     value = "INVOKE",
                     target = "Lorg/lwjgl/input/Mouse;setCursorPosition(II)V",
@@ -72,7 +76,7 @@ public abstract class MixinChromaBookGuiMouseRestore {
             require = 1,
             remap = false)
     private void dragonfixes$restoreCorrectMouseY(int x, int y) {
-        if (Launch.classLoader.getResource("org/lwjglx/input/Mouse.class") != null) {
+        if (dragonfixes$lwjgl3ify) {
             Mouse.setCursorPosition(x, Display.getHeight() - y);
         } else {
             Mouse.setCursorPosition(x, y);

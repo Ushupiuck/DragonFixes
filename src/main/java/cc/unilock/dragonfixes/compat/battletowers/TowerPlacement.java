@@ -20,14 +20,18 @@ public final class TowerPlacement {
         // Chest at builderHeight + 7, even on the last floor. Lights start at +2.
         int low = Math.max(0, start + 2);
         int high = Math.min(height - 1, start + floors * 7);
+        int foundationTop = Math.min(height - 1, start + 3);
         for (int dx = -7; dx <= 6; dx++) {
             for (int dz = -7; dz <= 6; dz++) {
+                boolean grounded = false;
                 for (int y = low; y <= high; y++) {
-                    if ((terrain.flags(x + dx, y, z + dz) & PROTECTED) != 0) return false;
+                    int flags = terrain.flags(x + dx, y, z + dz);
+                    if ((flags & PROTECTED) != 0) return false;
+                    if (y <= foundationTop && (flags & FOUNDATION_STOP) != 0) grounded = true;
                 }
-                // The first floor's walls can fill downward until ordinary terrain.
-                // Only scan below the tower when a foundation could actually reach it.
-                for (int y = Math.min(height - 1, start + 3); y > 0; y--) {
+                // The top two foundation cells were already checked with the first floor.
+                if (grounded) continue;
+                for (int y = Math.min(foundationTop, low - 1); y > 0; y--) {
                     int flags = terrain.flags(x + dx, y, z + dz);
                     if ((flags & PROTECTED) != 0) return false;
                     if ((flags & FOUNDATION_STOP) != 0) break;

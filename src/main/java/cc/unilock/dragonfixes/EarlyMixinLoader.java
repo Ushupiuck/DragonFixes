@@ -23,13 +23,12 @@ public class EarlyMixinLoader implements IFMLLoadingPlugin, IEarlyMixinLoader {
     private static final String DRAGON_REALM_ASM = "Reika.DragonRealmCore.DragonRealmASM";
     private static final String REIKA_JVM_PARSER = "Reika.DragonAPI.Libraries.Java.ReikaJVMParser";
     private static final String DISABLE_TICK_INTERCEPT = "-DragonAPI_disable_ASM_TICKINTERCEPT";
+    private static final String KEYBOARD_TRANSFORMER = "cc.unilock.dragonfixes.asm.am2.KeyboardInputMixinCompatASM";
 
     static {
         // DragonAPI constructs its MultiMap while installing its own transformers
         // (sorting index 1001), before our ordinary transformer list runs.
         Launch.classLoader.registerTransformer("cc.unilock.dragonfixes.asm.dragonapi.MultiMapNbtCompatASM");
-        // MixingASM excludes untrusted transformers from Mixin preprocessing.
-        registerKeyboardTransformer();
         try {
             migrateArtefactZoneShaderStrength();
             ConfigurationManager.registerConfig(DragonFixesConfig.class);
@@ -40,12 +39,18 @@ public class EarlyMixinLoader implements IFMLLoadingPlugin, IEarlyMixinLoader {
         }
     }
 
+    private static boolean hasClientPlayerApi() {
+        // Coremod discovery may still be adding jars during static initialization.
+        return cpw.mods.fml.relauncher.FMLLaunchHandler.side().isClient()
+                && Launch.classLoader.getResource("api/player/forge/PlayerAPITransformer.class") != null;
+    }
+
     @SuppressWarnings("unchecked")
     private static void registerKeyboardTransformer() {
         String key = "mixingasm.transformerInclusionList";
         List<String> inclusions = (List<String>) Launch.blackboard.computeIfAbsent(key, ignored -> new ArrayList<String>());
-        if (!inclusions.contains("cc.unilock.dragonfixes.asm.am2.KeyboardInputMixinCompatASM")) {
-            inclusions.add("cc.unilock.dragonfixes.asm.am2.KeyboardInputMixinCompatASM");
+        if (!inclusions.contains(KEYBOARD_TRANSFORMER)) {
+            inclusions.add(KEYBOARD_TRANSFORMER);
         }
     }
 
@@ -134,9 +139,8 @@ public class EarlyMixinLoader implements IFMLLoadingPlugin, IEarlyMixinLoader {
 
         // ChromatiCraft assumes that merely having PlayerAPI installed means it
         // renamed EntityPlayerSP's push-out method. Modern combinations do not.
-        if (Launch.classLoader.getResource(
+        if (hasClientPlayerApi() && Launch.classLoader.getResource(
                 "Reika/ChromatiCraft/Auxiliary/ChromaASMHandler.class") != null
-                && Launch.classLoader.getResource("api/player/forge/PlayerAPITransformer.class") != null
                 && replaceBrokenChromaPushoutPatch()) {
             mixins.add("chromaticraft.MixinEntityPlayerSPOreClip");
         }
@@ -270,8 +274,7 @@ public class EarlyMixinLoader implements IFMLLoadingPlugin, IEarlyMixinLoader {
 
     @Override
     public String[] getASMTransformerClass() {
-        return new String[]{
-            "cc.unilock.dragonfixes.asm.am2.KeyboardInputMixinCompatASM",
+        String[] transformers = {
             "cc.unilock.dragonfixes.asm.dragonapi.ReikaJavaLibraryASM",
             "cc.unilock.dragonfixes.asm.dragonapi.OptionalIntegrationInitASM",
             "cc.unilock.dragonfixes.asm.dragonapi.WorldServerTemporaCompatASM",
@@ -284,6 +287,14 @@ public class EarlyMixinLoader implements IFMLLoadingPlugin, IEarlyMixinLoader {
             "cc.unilock.dragonfixes.asm.dragonapi.TwilightNagastoneCompatASM",
             "cc.unilock.dragonfixes.asm.dragonapi.PlayerPlaceBlockSideCompatASM"
         };
+        if (!hasClientPlayerApi()) return transformers;
+
+        // Only PlayerAPI moves AM2's injection target to localOnLivingUpdate.
+        // MixingASM also needs this transformer in its preprocessing inclusion list.
+        registerKeyboardTransformer();
+        String[] withKeyboard = Arrays.copyOf(transformers, transformers.length + 1);
+        withKeyboard[transformers.length] = KEYBOARD_TRANSFORMER;
+        return withKeyboard;
     }
 
     @Override

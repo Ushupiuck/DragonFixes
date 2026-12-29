@@ -10,27 +10,29 @@ import net.minecraft.block.BlockStairs;
 import net.minecraft.init.Blocks;
 import net.minecraft.world.World;
 
-
 import cc.unilock.dragonfixes.compat.battletowers.TowerPlacement;
 
 /** Shared structure-block classification for terrain-carving generators. */
 public final class StructureBlocks {
+    private static final int CHECK_TILE = 4;
     private final Map<Block, Integer> classification = new IdentityHashMap<>();
 
     public int flags(World world, int x, int y, int z) {
         Block block = world.getBlock(x, y, z);
+        // Most of an above-ground tower's volume is air.
+        if (block == Blocks.air) return 0;
         int flags = classification.computeIfAbsent(block, StructureBlocks::classify);
-        if ((flags & TowerPlacement.PROTECTED) != 0) return flags;
-        if (!isNaturalOre(block) && block.hasTileEntity(world.getBlockMetadata(x, y, z))) {
-            flags |= TowerPlacement.PROTECTED;
-        }
+        if ((flags & CHECK_TILE) == 0) return flags;
+        // Only the block identity is cached. The tile decision can differ by metadata.
+        flags &= ~CHECK_TILE;
+        if (block.hasTileEntity(world.getBlockMetadata(x, y, z))) flags |= TowerPlacement.PROTECTED;
         return flags;
     }
 
     private static int classify(Block block) {
         if (block == Blocks.stone || block == Blocks.grass || block == Blocks.sand
                 || block == Blocks.sandstone || block == Blocks.gravel || block == Blocks.dirt) {
-            return TowerPlacement.FOUNDATION_STOP;
+            return TowerPlacement.FOUNDATION_STOP | CHECK_TILE;
         }
         if (block == Blocks.cobblestone || block == Blocks.mossy_cobblestone || block == Blocks.stonebrick
                 || block == Blocks.brick_block || block == Blocks.nether_brick || block == Blocks.quartz_block
@@ -53,12 +55,10 @@ public final class StructureBlocks {
                     || name.contains("BlockMetalDevice") || name.contains("BlockLoot")
                     || name.contains("BlockCandle")) return TowerPlacement.PROTECTED;
         }
-        return 0;
-    }
-
-    private static boolean isNaturalOre(Block block) {
-        String name = block.getClass().getName();
-        return name.startsWith("gregtech.common.blocks.")
-                && (name.contains("GTBlockOre") || name.contains("BlockOres") || name.contains("Block_Ore"));
+        if (name.startsWith("gregtech.common.blocks.")
+                && (name.contains("GTBlockOre") || name.contains("BlockOres") || name.contains("Block_Ore"))) {
+            return 0;
+        }
+        return CHECK_TILE;
     }
 }

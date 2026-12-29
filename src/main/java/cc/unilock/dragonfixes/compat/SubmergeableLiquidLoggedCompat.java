@@ -1,11 +1,5 @@
 package cc.unilock.dragonfixes.compat;
 
-import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.MethodType;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import net.minecraft.block.Block;
@@ -13,102 +7,72 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
 
+import com.gtnewhorizons.liquidlogged.api.FluidHolderPredicate;
+import com.gtnewhorizons.liquidlogged.api.IFluidHolder;
+import com.gtnewhorizons.liquidlogged.api.LiquidLoggedAPI;
+
+import Reika.DragonAPI.Interfaces.Block.Submergeable;
+import cc.unilock.dragonfixes.DragonFixes;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.registry.GameData;
 
-import Reika.DragonAPI.Interfaces.Block.Submergeable;
-
-import cc.unilock.dragonfixes.DragonFixes;
-
-/**
- * Optional, one-way bridge. Reika marks blocks that can visually coexist
- * with water; LiquidLogged owns the actual stored-fluid state and physics.
- *
- * Register only water as a supported fluid. Lava or other Forge fluids should
- * retain whatever behavior the block or another mod already implements.
- */
+/** Reika decides where water can coexist with a block. LiquidLogged owns the actual fluid. */
 public final class SubmergeableLiquidLoggedCompat {
-    private static final String API = "com.gtnewhorizons.liquidlogged.api.LiquidLoggedAPI";
-    private static final String PREDICATE =
-            "com.gtnewhorizons.liquidlogged.api.FluidHolderPredicate";
-    private static volatile MethodHandle getStoredFluid;
+
     private static final AtomicBoolean REGISTERED = new AtomicBoolean();
+    private static volatile FluidLookup lookup;
+
+    @FunctionalInterface
+    private interface FluidLookup {
+
+        Fluid get(IBlockAccess world, int x, int y, int z);
+    }
 
     private SubmergeableLiquidLoggedCompat() {}
 
     public static void register() {
         if (!Loader.isModLoaded("liquidlogged") || !Loader.isModLoaded("DragonAPI")
-                || !REGISTERED.compareAndSet(false, true)) {
+            || !REGISTERED.compareAndSet(false, true)) {
             return;
         }
         try {
-            Class<?> api = Class.forName(API);
-            Class<?> predicateType = Class.forName(PREDICATE);
-            Class<?> holderType = Class.forName(
-                    "com.gtnewhorizons.liquidlogged.api.IFluidHolder");
-            Method registration = api.getMethod("registerPredicate", Block.class, predicateType);
-            // Link once without introducing a hard LiquidLogged dependency. The
-            // render path invokes the handle with primitive coordinates, not varargs.
-            getStoredFluid = MethodHandles.publicLookup().unreflect(api.getMethod("getFluid", IBlockAccess.class,
-                    int.class, int.class, int.class)).asType(MethodType.methodType(Object.class,
-                            IBlockAccess.class, int.class, int.class, int.class));
+            int count = Bridge.register();
+            DragonFixes.LOGGER.info("Registered {} Reika Submergeable blocks as water holders in LiquidLogged", count);
+        } catch (LinkageError | RuntimeException e) {
+            DragonFixes.LOGGER.warn("Unable to register optional LiquidLogged/Submergeable bridge", e);
+        }
+    }
 
+    // Keep the optional API out of the outer class's linkage. One stateless
+    // predicate covers all registered blocks without a proxy or boxed coordinates.
+    private static final class Bridge {
+
+        static int register() {
+            lookup = LiquidLoggedAPI::getFluid;
+            FluidHolderPredicate predicate = (world, x, y, z, block, meta, fluid) -> {
+                if (fluid != FluidRegistry.WATER) return null;
+                return ((Submergeable) block).isSubmergeable(world, x, y, z);
+            };
             int count = 0;
             for (Object candidate : GameData.getBlockRegistry()) {
-                if (!(candidate instanceof Block)) {
-                    continue;
+                if (candidate instanceof Block && candidate instanceof Submergeable
+                    && !(candidate instanceof IFluidHolder)) {
+                    LiquidLoggedAPI.registerPredicate((Block) candidate, predicate);
+                    count++;
                 }
-                Block block = (Block) candidate;
-                if (!(block instanceof Submergeable) || holderType.isInstance(block)) {
-                    continue; // An explicit LiquidLogged contract takes priority.
-                }
-                Object predicate = Proxy.newProxyInstance(
-                        predicateType.getClassLoader(), new Class<?>[] { predicateType },
-                        (proxy, method, args) -> {
-                            if ("canHoldFluid".equals(method.getName())) {
-                                Fluid fluid = (Fluid) args[6];
-                                if (fluid != FluidRegistry.WATER) {
-                                    return null; // Preserve other mods' fluid rules.
-                                }
-                                IBlockAccess world = (IBlockAccess) args[0];
-                                return ((Submergeable) args[4]).isSubmergeable(
-                                        world, (Integer) args[1],
-                                        (Integer) args[2], (Integer) args[3]);
-                            }
-                            if ("toString".equals(method.getName())) {
-                                return "DragonFixes.SubmergeableWaterPredicate";
-                            }
-                            if ("hashCode".equals(method.getName())) {
-                                return System.identityHashCode(proxy);
-                            }
-                            if ("equals".equals(method.getName())) {
-                                return proxy == args[0];
-                            }
-                            throw new UnsupportedOperationException(method.getName());
-                        });
-                registration.invoke(null, block, predicate);
-                count++;
             }
-            DragonFixes.LOGGER.info(
-                    "Registered {} Reika Submergeable blocks as water holders in LiquidLogged", count);
-        } catch (ClassNotFoundException | NoSuchMethodException
-                | IllegalAccessException | InvocationTargetException
-                | LinkageError | SecurityException e) {
-            DragonFixes.LOGGER.warn("Unable to register optional LiquidLogged/Submergeable bridge", e);
+            return count;
         }
     }
 
     /** Only consult the stored fluid for a Reika block that wants to draw water. */
     public static boolean hasStoredFluid(IBlockAccess world, int x, int y, int z) {
-        MethodHandle getter = getStoredFluid;
-        if (getter == null) {
-            return false;
-        }
+        FluidLookup getter = lookup;
+        if (getter == null) return false;
         try {
-            return (Object) getter.invokeExact(world, x, y, z) != null;
-        } catch (Throwable e) {
-            // Method.invoke used to wrap any target failure in InvocationTargetException.
-            // Preserve that fallback when calling the same optional API via a handle.
+            return getter.get(world, x, y, z) != null;
+        } catch (RuntimeException | LinkageError e) {
+            // Fall back to Reika's visual water when an optional access cannot read this cell.
             return false;
         }
     }
