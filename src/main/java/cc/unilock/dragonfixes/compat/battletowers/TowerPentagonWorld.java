@@ -5,8 +5,12 @@ import java.util.WeakHashMap;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldSavedData;
+import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.chunk.IChunkProvider;
+import net.minecraft.world.gen.ChunkProviderServer;
 
 import cc.unilock.dragonfixes.DragonFixes;
 import cc.unilock.dragonfixes.DragonFixesConfig;
@@ -62,14 +66,25 @@ public final class TowerPentagonWorld extends WorldSavedData {
         // placing a structure in an explored area.
         if (Math.abs(16L * retry[0] + 8) >= 29999984 || Math.abs(16L * retry[1] + 8) >= 29999984
                 || !pattern.retryClear(cx, cz, retry[0], retry[1])) return;
-        if (world.getChunkProvider().chunkExists(retry[0], retry[1])
-                && world.getChunkFromChunkCoords(retry[0], retry[1]).isTerrainPopulated) return;
+        if (alreadyPopulated(world.getChunkProvider(), retry[0], retry[1])) return;
         TowerPentagonWorld data = data(world);
         if (data != null && data.retries.offer(retry[0], retry[1])) {
             data.markDirty();
             DragonFixes.LOGGER.debug("Battle Towers: deferred collision retry from chunk {}, {} to {}, {}",
                     cx, cz, retry[0], retry[1]);
         }
+    }
+
+    static boolean alreadyPopulated(IChunkProvider provider, int x, int z) {
+        // A retry needs the target's own population pass. Waiting for Hodgepodge's
+        // completion of all four passes would queue retries for chunks that already had it.
+        if (provider instanceof ChunkProviderServer) {
+            // One read, with no path into loadChunk if the destination is absent.
+            Chunk loaded = (Chunk) ((ChunkProviderServer) provider).loadedChunkHashMap
+                    .getValueByKey(ChunkCoordIntPair.chunkXZ2Int(x, z));
+            return loaded != null && loaded.isTerrainPopulated;
+        }
+        return provider.chunkExists(x, z) && provider.provideChunk(x, z).isTerrainPopulated;
     }
 
     @Override

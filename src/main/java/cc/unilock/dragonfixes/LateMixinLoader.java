@@ -208,6 +208,9 @@ public class LateMixinLoader implements ILateMixinLoader {
             mixins.add("battletowers.TowerDestroyerSoundMixin");
         }
         if (dragonapi) {
+            if (loadedMods.contains("ExtraUtilities")) {
+                mixins.add("dragonapi.ModCropListMixin");
+            }
             mixins.add("dragonapi.AbstractSearchFoundPathMixin");
             mixins.add("dragonapi.NBTFileMixin");
             mixins.add("dragonapi.accessor.BlockSetDataInvoker");

@@ -7,18 +7,21 @@ Personal Fork of DragonFixes; a crude attempt at trying to make DApi + Chromatic
 Various fixes for issues found in some of Reika's mods.
 [GTNHLib](https://github.com/GTNewHorizons/GTNHLib) and [UniMixins](https://github.com/LegacyModdingMC/UniMixins) required.
 
-The Daily 924 build targets GTNHLib 0.12.28, CodeChickenCore 1.5.3 and NEI 2.9.43-GTNH.
+The Daily 927 build targets GTNHLib 0.12.31, CodeChickenCore 1.5.3, NEI 2.9.44-GTNH and RWG alpha-1.6.1.
+The development classpath uses UniMixins 0.3.1 or newer for Hodgepodge's long potion timers.
 LiquidLogged 0.3.1 is a compile-only integration. A shared water predicate respects explicit fluid holders
 and leaves decisions about other fluids to LiquidLogged.
 
 Most credit goes to [gamrguy](https://github.com/gamrguy) a.k.a. "RobotLucca" a.k.a. "thegamemaster1234" for creating the original ASM-based ChromatiFixes
 
 Fixes:
+- DragonAPI V33b skips the Ender Lily crop lookup when Extra Utilities has disabled the block. Enabled crops retain the usual registration checks.
 - Disables the WAILA handlers for IFluidHandlers from Reika's mods, as WAILA provides its own handler for these (unilock)
 - Ars Magica 2 Legacy (optional, compiled against [2.1.0](https://github.com/MrFuzzihead/ArsMagica-Legacy/releases/tag/2.1.0))
   - The keyboard transformer and the ChromatiCraft OreClip workaround run only on clients with Player API. On Daily 921 and newer, AM2 keeps its own keyboard target.
   - On 2.0.2 and 2.1.0, runs AM2's Arcane Compendium frame check once per integrated server tick. AM2 still chooses the eligible blocks, counts progress and replaces the book. Reusing a newly placed frame cancels its pending removal, and completion particles stay on the client.
   - On 2.0.2 only, protects simulated players with missing extended properties in `ShrinkHandler` and corrects the pipe separator in dimension and biome spawn blacklists. AM2 2.1.0 includes both fixes.
+  - With DragonAPI V33b and AM2 Legacy, preserves potion IDs above 255 when applying and removing effects. Vanilla removal packets still handle IDs 0–255. For higher IDs install this build on both ends so the client handles the `DF|RemoveEffect` payload. Older clients can miss early removal of those effects. Hodgepodge owns duration synchronization.
   - Restores integer-aligned potion icon texture rows in the crosshair HUD, for both positive and negative effects, without changing layout, texture selection or flashing.
   - Reconstructs missing Liquid Etherium swimming in Legacy: native single-pass travel with Etherium drag/lift, swim jump and ledge escape, impact cushioning, extinguishing, per-entity entry sounds and bounded client bubble/splash effects. Keeps Etherium distinct from water and leaves older builds with their existing movement handler alone.
   - Restores Waila disguises for illusions and Everstone, protects structures from Etherium generation, and keeps AM2 ingredients in GTNH's Forbidden Magic Witchwood research when the matching mods are present.

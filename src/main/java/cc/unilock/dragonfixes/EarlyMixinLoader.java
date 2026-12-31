@@ -105,7 +105,18 @@ public class EarlyMixinLoader implements IFMLLoadingPlugin, IEarlyMixinLoader {
             mixins.add("dragonapi.ReikaPhysicsNumericalSafetyMixin");
             mixins.add("dragonapi.RayTracerNumericalSafetyMixin");
         }
-        // AM2 is an ordinary mod, so it may not yet be discoverable here.
+        // AM2 Legacy is a coremod. EndlessIDs skips its network hooks when AMCore is present.
+        // Restrict the fallback to DragonAPI's widened packet and this AM2 combination.
+        if (Launch.classLoader.getResource("am2/AMCore.class") != null
+                && Launch.classLoader.getResource("am2/mixins/EarlyMixinsLoader.class") != null
+                && Launch.classLoader.getResource("Reika/DragonAPI/ASM/Patchers/Fixes/PotionPacketID1.class") != null) {
+            mixins.add("am2.PotionPacketIdMixin");
+            mixins.add("am2.PotionRemovalServerMixin");
+            if (cpw.mods.fml.relauncher.FMLLaunchHandler.side().isClient()) {
+                mixins.add("am2.PotionRemovalClientMixin");
+            }
+        }
+        // The movement hooks also cover older AM2 builds discovered after this phase.
         // Install vanilla hooks now; enable them only at loadComplete.
         mixins.add("am2.EtheriumMovementMixin");
         mixins.add("am2.EtheriumNavigationMixin");

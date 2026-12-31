@@ -36,7 +36,14 @@
 dependencies {
     testImplementation("junit:junit:4.13.2")
 
-    implementation("com.github.GTNewHorizons:GTNHLib:0.12.28:dev") { transitive = false }
+    // The convention plugin still selects 0.2.1. Hodgepodge's duration handler
+    // needs the newer MixinExtras local capture supplied by the pack.
+    constraints {
+        implementation("io.github.legacymoddingmc:unimixins:0.3.1")
+        annotationProcessor("io.github.legacymoddingmc:unimixins:0.3.1")
+    }
+
+    implementation("com.github.GTNewHorizons:GTNHLib:0.12.31:dev") { transitive = false }
 
     devOnlyNonPublishable(rfg.deobf("curse.maven:dragonapi-235591:4722480"))
     devOnlyNonPublishable(rfg.deobf("curse.maven:cavecontrol-235605:4721202"))
@@ -49,15 +56,15 @@ dependencies {
     devOnlyNonPublishable(rfg.deobf(project.files("libs/DragonRealmCore 1.7.10 V33a.jar")))
 
     compileOnly("github.release:arsmagica2:2.1.0:dev") { transitive = false }
-    compileOnly("github.release:RWG:alpha-1.6.0:dev") { transitive = false }
+    compileOnly("github.release:RWG:alpha-1.6.1:dev") { transitive = false }
     compileOnly("com.github.GTNewHorizons:Realistic-World-Gen-2:2.1.3:dev") { transitive = false }
     compileOnly("github.release:RTG:1.2.1-GTNH:dev") { transitive = false }
     compileOnly("curse.maven:biomes-o-plenty-220318:2499612") { transitive = false }
     compileOnly("github.release:ClimateControl:0.10.0-GTNH:dev") { transitive = false }
     compileOnly("github.release:naturescompass:1.6.1-GTNH:dev") { transitive = false }
     compileOnly("com.github.GTNewHorizons:CodeChickenCore:1.5.3:dev") { transitive = false }
-    compileOnly("com.github.GTNewHorizons:NotEnoughItems:2.9.43-GTNH:dev") { transitive = false }
-    compileOnly("com.github.GTNewHorizons:waila:1.20.4:dev") { transitive = false }
+    compileOnly("com.github.GTNewHorizons:NotEnoughItems:2.9.44-GTNH:dev") { transitive = false }
+    compileOnly("com.github.GTNewHorizons:waila:1.20.5:dev") { transitive = false }
     compileOnly("com.github.GTNewHorizons:LiquidLogged:0.3.1:dev") { transitive = false }
 
     devOnlyNonPublishable(rfg.deobf("curse.maven:thaumcraft-223628:2227552"))
