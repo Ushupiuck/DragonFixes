@@ -19,6 +19,7 @@ Fixes:
 - DragonAPI V33b skips the Ender Lily crop lookup when Extra Utilities has disabled the block. Enabled crops retain the usual registration checks.
 - Disables the WAILA handlers for IFluidHandlers from Reika's mods, as WAILA provides its own handler for these (unilock)
 - Ars Magica 2 Legacy (optional, compiled against [2.1.0](https://github.com/MrFuzzihead/ArsMagica-Legacy/releases/tag/2.1.0))
+  - On 2.1.0 clients, registers spell icons relative to the item atlas so the bundled PNGs load without changing the icon order or saved spell indices.
   - With AM2 2.1.0 and MobsInfo 0.6.3, lists all 33 mage trades and their price ranges directly. Display weights use AM2's declared loot pools and average roll count. Installing or removing the provider changes the villager cache key once. AM2 keeps control of live trades.
   - The keyboard transformer and the ChromatiCraft OreClip workaround run only on clients with Player API. On Daily 921 and newer, AM2 keeps its own keyboard target.
   - On 2.0.2 and 2.1.0, runs AM2's Arcane Compendium frame check once per integrated server tick. AM2 still chooses the eligible blocks, counts progress and replaces the book. Reusing a newly placed frame cancels its pending removal, and completion particles stay on the client.

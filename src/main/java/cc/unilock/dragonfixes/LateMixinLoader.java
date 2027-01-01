@@ -83,6 +83,9 @@ public class LateMixinLoader implements ILateMixinLoader {
             }
             if ("2.1.0".equals(version)) {
                 mixins.add("am2.PotionIdCapacityMixin");
+                if (FMLLaunchHandler.side().isClient()) {
+                    mixins.add("am2.client.SpellTextureHelperMixin");
+                }
                 ModContainer mobsInfo = Loader.instance().getIndexedModList().get("mobsinfo");
                 if (loadedMods.contains("mobsinfo") && mobsInfo != null && "0.6.3".equals(mobsInfo.getVersion())) {
                     mixins.add("am2.MageVillagerTradeMixin");
