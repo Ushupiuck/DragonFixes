@@ -124,6 +124,10 @@ public class EarlyMixinLoader implements IFMLLoadingPlugin, IEarlyMixinLoader {
         mixins.add("am2.EtheriumSwimmingAIMixin");
         if (cpw.mods.fml.relauncher.FMLLaunchHandler.side().isClient()) {
             mixins.add("am2.EtheriumBubbleMixin");
+            if (Launch.classLoader.getResource(
+                    "com/mitchej123/hodgepodge/mixins/early/minecraft/shutup/MixinFMLClientHandler.class") != null) {
+                mixins.add("client.MissingTextureSummaryMixin");
+            }
         }
         if (Launch.classLoader.getResource(
                 "Reika/DragonAPI/Auxiliary/WorldGenInterceptionRegistry.class") != null) {

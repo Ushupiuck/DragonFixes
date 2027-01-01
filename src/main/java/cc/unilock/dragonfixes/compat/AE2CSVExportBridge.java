@@ -1,8 +1,9 @@
 package cc.unilock.dragonfixes.compat;
 
+import java.util.ArrayDeque;
+import java.util.HashSet;
 import java.util.Queue;
-import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.Set;
 
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -19,9 +20,10 @@ import cc.unilock.dragonfixes.DragonFixes;
  * Thread/ExportProcess, caching, and CSV generation entirely unchanged.
  */
 public final class AE2CSVExportBridge {
-    private static final Queue<Thread> DEFERRED = new ConcurrentLinkedQueue<>();
-    private static volatile boolean loadComplete;
-    private static final AtomicInteger BAD_DISPLAY_NAMES = new AtomicInteger();
+    private static final Queue<Thread> DEFERRED = new ArrayDeque<>();
+    private static boolean loadComplete;
+    private static final Set<String> WARNED_NAMES = new HashSet<>();
+    private static final int WARNING_LIMIT = 8;
 
     private AE2CSVExportBridge() {}
 
@@ -30,12 +32,16 @@ public final class AE2CSVExportBridge {
      * AE2 has already set the thread name/priority and logged the service.
      */
     public static void startOrDefer(Thread thread, String serviceName) {
-        if (!"AE2 CSV Export".equals(serviceName) || loadComplete) {
-            thread.start();
-            return;
+        if ("AE2 CSV Export".equals(serviceName)) {
+            synchronized (DEFERRED) {
+                if (!loadComplete) {
+                    DEFERRED.add(thread);
+                    DragonFixes.LOGGER.info("Deferred {} until Forge completes mod loading", serviceName);
+                    return;
+                }
+            }
         }
-        DEFERRED.add(thread);
-        DragonFixes.LOGGER.info("Deferred {} until Forge completes mod loading", serviceName);
+        thread.start();
     }
 
     /**
@@ -52,22 +58,35 @@ public final class AE2CSVExportBridge {
         } catch (RuntimeException e) {
             Item item = stack.getItem();
             int id = item == null ? -1 : Item.getIdFromItem(item);
-            int meta = stack.getItemDamage();
-            int count = BAD_DISPLAY_NAMES.incrementAndGet();
-            if (count <= 8) {
-                DragonFixes.LOGGER.warn("AE2 CSV exporter: unusable item display name "
-                        + "(item ID {}, meta {}); exporting fallback instead", id, meta, e);
-            } else if (count == 9) {
-                DragonFixes.LOGGER.warn("AE2 CSV exporter: suppressing further invalid display name warnings");
-            }
+            int meta = item == null ? -1 : stack.getItemDamage();
+            warnOnce(id, meta, e);
             return "<item " + id + ":" + meta + " (name unavailable)>";
         }
     }
 
+    // Facades with the same ID and metadata can carry different NBT. Only deduplicate
+    // warnings. Always resolve each stack's display name independently.
+    private static synchronized void warnOnce(int id, int meta, RuntimeException failure) {
+        if (WARNED_NAMES.size() > WARNING_LIMIT) return;
+        if (!WARNED_NAMES.add(id + ":" + meta + ":" + failure.getClass().getName())) return;
+        if (WARNED_NAMES.size() > WARNING_LIMIT) {
+            DragonFixes.LOGGER.warn("AE2 CSV exporter: suppressing further invalid display name warnings");
+            return;
+        }
+        DragonFixes.LOGGER.warn("AE2 CSV exporter: unusable item display name "
+                + "(item ID {}, meta {}); exporting fallback instead", id, meta, failure);
+    }
+
     public static void startDeferred() {
-        loadComplete = true;
-        Thread thread;
-        while ((thread = DEFERRED.poll()) != null) {
+        // Close the queue atomically with respect to startOrDefer. Start the workers outside the lock.
+        Queue<Thread> ready;
+        synchronized (DEFERRED) {
+            loadComplete = true;
+            if (DEFERRED.isEmpty()) return;
+            ready = new ArrayDeque<>(DEFERRED);
+            DEFERRED.clear();
+        }
+        for (Thread thread : ready) {
             DragonFixes.LOGGER.info("Starting deferred {}", thread.getName());
             thread.start();
         }

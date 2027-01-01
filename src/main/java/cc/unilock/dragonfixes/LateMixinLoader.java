@@ -83,6 +83,11 @@ public class LateMixinLoader implements ILateMixinLoader {
             }
             if ("2.1.0".equals(version)) {
                 mixins.add("am2.PotionIdCapacityMixin");
+                ModContainer mobsInfo = Loader.instance().getIndexedModList().get("mobsinfo");
+                if (loadedMods.contains("mobsinfo") && mobsInfo != null && "0.6.3".equals(mobsInfo.getVersion())) {
+                    mixins.add("am2.MageVillagerTradeMixin");
+                    mixins.add("am2.MageTradeCacheMixin");
+                }
             }
             // Adding a second tick after an upstream fix would double ritual speed.
             if ("2.0.2".equals(version) || "2.1.0".equals(version)) {

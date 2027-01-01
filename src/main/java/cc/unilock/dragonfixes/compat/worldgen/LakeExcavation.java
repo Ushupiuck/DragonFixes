@@ -11,25 +11,18 @@ public final class LakeExcavation {
 
     public static boolean isClear(boolean[] mask, boolean lavaShell, ProtectedBlock block) {
         if (mask == null || mask.length != 2048) return false;
-        for (int x = 0; x < 16; x++) {
-            for (int z = 0; z < 16; z++) {
-                for (int y = 0; y < 8; y++) {
-                    if ((at(mask, x, y, z) || (lavaShell && adjacent(mask, x, y, z)))
-                            && block.test(x, y, z)) return false;
-                }
-            }
+        // Vanilla stores Y contiguously, then Z, then X. Keep this order for world reads.
+        for (int i = 0; i < mask.length; i++) {
+            if (!mask[i] && !(lavaShell && adjacent(mask, i))) continue;
+            if (block.test(i / 128, i % 8, i / 8 % 16)) return false;
         }
         return true;
     }
 
-    private static boolean at(boolean[] mask, int x, int y, int z) {
-        return x >= 0 && x < 16 && z >= 0 && z < 16 && y >= 0 && y < 8
-                && mask[(x * 16 + z) * 8 + y];
-    }
-
-    private static boolean adjacent(boolean[] mask, int x, int y, int z) {
-        return at(mask, x - 1, y, z) || at(mask, x + 1, y, z)
-                || at(mask, x, y - 1, z) || at(mask, x, y + 1, z)
-                || at(mask, x, y, z - 1) || at(mask, x, y, z + 1);
+    private static boolean adjacent(boolean[] mask, int i) {
+        // Each move needs only its own axis checked. Never wrap a column or a slice.
+        return (i >= 128 && mask[i - 128]) || (i < mask.length - 128 && mask[i + 128])
+                || (i % 8 > 0 && mask[i - 1]) || (i % 8 < 7 && mask[i + 1])
+                || (i / 8 % 16 > 0 && mask[i - 8]) || (i / 8 % 16 < 15 && mask[i + 8]);
     }
 }
